@@ -1,0 +1,352 @@
+{
+  "iglesia": {
+    "nombre": "Iglesia Bautista Filadelfia",
+    "lugar": "La Florida",
+    "lema": "Servir juntos en amor a Dios",
+    "direccion": "San Pedro 352, La Florida",
+    "lat": -33.5558,
+    "lon": -70.5814,
+    "fundacion": 1988,
+    "whatsapp": "",
+    "correo": "",
+    "redes": {
+      "youtube": "https://www.youtube.com/@ibfiladelfialf",
+      "youtube_vivo": "https://www.youtube.com/@ibfiladelfialf/live",
+      "instagram": "https://www.instagram.com/ibfiladelfia.lf/",
+      "facebook": "https://www.facebook.com/Iglesiabfiladelfia/",
+      "tiktok": "https://www.tiktok.com/@iglbautistafiladelfia",
+      "linktree": "https://linktr.ee/ibfiladelfialf"
+    },
+    "ofrendas": {
+      "banco": "",
+      "tipo": "",
+      "numero": "",
+      "rut": "",
+      "titular": "",
+      "correo": ""
+    }
+  },
+  "avisos": [
+    {
+      "id": "bienvenida",
+      "titulo": "Bienvenido a nuestra app",
+      "acento": "de prueba",
+      "texto": "Estamos probándola. Si ves algo que mejorar, cuéntale a Felipe.",
+      "tono": "azul"
+    },
+    {
+      "id": "domingos",
+      "titulo": "Te esperamos",
+      "acento": "los domingos a las 12:00",
+      "texto": "San Pedro 352, La Florida. Escuela dominical a las 10:00.",
+      "tono": "dorado"
+    }
+  ],
+  "reuniones": [
+    {
+      "id": "oracion-dom",
+      "nombre": "Reunión de oración",
+      "dia": 0,
+      "hora": "08:00",
+      "area": "iglesia"
+    },
+    {
+      "id": "escuela",
+      "nombre": "Escuela dominical",
+      "dia": 0,
+      "hora": "10:00",
+      "area": "iglesia"
+    },
+    {
+      "id": "adoracion",
+      "nombre": "Reunión de adoración",
+      "dia": 0,
+      "hora": "12:00",
+      "area": "iglesia",
+      "vivo": true
+    },
+    {
+      "id": "estudio",
+      "nombre": "Estudio bíblico",
+      "dia": 2,
+      "hora": "20:00",
+      "area": "iglesia",
+      "online": "Por Zoom"
+    },
+    {
+      "id": "femenil",
+      "nombre": "Unión Femenil",
+      "dia": 3,
+      "hora": "15:30",
+      "area": "femenil"
+    },
+    {
+      "id": "oracion-jue",
+      "nombre": "Reunión de oración",
+      "dia": 4,
+      "hora": "17:00",
+      "area": "iglesia"
+    },
+    {
+      "id": "jovenes",
+      "nombre": "Unión de Jóvenes",
+      "dia": 6,
+      "hora": "17:00",
+      "area": "jovenes"
+    }
+  ],
+  "eventos": [],
+  "turnos": {
+    "roles": [
+      "Recepción",
+      "Sonido",
+      "Transmisión",
+      "Escuela dominical",
+      "Alabanza"
+    ],
+    "semanas": []
+  },
+  "cumpleanos": [],
+  "predicas": [
+    {
+      "id": "culto-2026-12-06",
+      "fecha": "2026-12-06",
+      "titulo": "Culto 6 de diciembre 2026",
+      "predicador": "",
+      "pasaje": "",
+      "youtube": "J3fwoyTP7Is"
+    },
+    {
+      "id": "culto-2026-11-08",
+      "fecha": "2026-11-08",
+      "titulo": "38° Aniversario",
+      "predicador": "",
+      "pasaje": "",
+      "youtube": "KmOEnnax1dI"
+    }
+  ],
+  "jovenes": {
+    "devocional": {
+      "titulo": "Katartizo",
+      "acento": "lo que Dios empezó, lo termina",
+      "pasaje": "Filipenses 1:6",
+      "resumen": "Katartizo es la palabra griega que Marcos usa cuando los pescadores arreglan sus redes. Dios no abandona la obra a medias.",
+      "lecturas": [
+        {
+          "ref": "Lucas 14:28-30",
+          "para": "El edificio que se dejó a medias"
+        },
+        {
+          "ref": "Esdras 4:24 y Zacarías 4:9-10",
+          "para": "El templo abandonado años… y terminado"
+        },
+        {
+          "ref": "2 Timoteo 1:12",
+          "para": "«Sé en quién he creído»"
+        },
+        {
+          "ref": "Marcos 1:19",
+          "para": "Remendando las redes"
+        },
+        {
+          "ref": "Isaías 42:3",
+          "para": "No acabará de romper la caña quebrada"
+        },
+        {
+          "ref": "Juan 19:30",
+          "para": "«Todo se ha cumplido»"
+        },
+        {
+          "ref": "Marcos 9:24",
+          "para": "«Creo, ayuda mi incredulidad»"
+        }
+      ]
+    },
+    "pregunta": "",
+    "notas": ""
+  },
+  "alabanza": {
+    "ensayos": [
+      {
+        "nombre": "Ensayo semanal",
+        "dia": 3,
+        "hora": "20:30",
+        "fin": "22:00"
+      }
+    ],
+    "domingo": {
+      "fecha": "",
+      "canciones": []
+    }
+  },
+  "comisiones": [
+    {
+      "nombre": "Jóvenes",
+      "detalle": "Unión de Jóvenes, sábados 17:00",
+      "color": "#F09537"
+    },
+    {
+      "nombre": "Unión Femenil",
+      "detalle": "Miércoles 15:30",
+      "color": "#83AADE"
+    },
+    {
+      "nombre": "NNA",
+      "detalle": "Niños, niñas y adolescentes",
+      "color": "#86CC5C"
+    },
+    {
+      "nombre": "Evangelismo",
+      "detalle": "Salir a compartir el evangelio",
+      "color": "#DE3B3E"
+    },
+    {
+      "nombre": "Alabanza",
+      "detalle": "Ministerio de Alabanza",
+      "color": "#ECBF62"
+    }
+  ],
+  "versiculos": [
+    {
+      "ref": "Filipenses 1:6",
+      "texto": "estando persuadido de esto, que el que comenzó en vosotros la buena obra, la perfeccionará hasta el día de Jesucristo."
+    },
+    {
+      "ref": "Juan 3:16",
+      "texto": "Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito, para que todo aquel que en él cree, no se pierda, mas tenga vida eterna."
+    },
+    {
+      "ref": "Salmo 23:1",
+      "texto": "Jehová es mi pastor; nada me faltará."
+    },
+    {
+      "ref": "Proverbios 3:5-6",
+      "texto": "Fíate de Jehová de todo tu corazón, y no te apoyes en tu propia prudencia. Reconócelo en todos tus caminos, y él enderezará tus veredas."
+    },
+    {
+      "ref": "Isaías 41:10",
+      "texto": "No temas, porque yo estoy contigo; no desmayes, porque yo soy tu Dios que te esfuerzo; siempre te ayudaré, siempre te sustentaré con la diestra de mi justicia."
+    },
+    {
+      "ref": "Mateo 11:28",
+      "texto": "Venid a mí todos los que estáis trabajados y cargados, y yo os haré descansar."
+    },
+    {
+      "ref": "Romanos 8:28",
+      "texto": "Y sabemos que a los que aman a Dios, todas las cosas les ayudan a bien, esto es, a los que conforme a su propósito son llamados."
+    },
+    {
+      "ref": "Filipenses 4:13",
+      "texto": "Todo lo puedo en Cristo que me fortalece."
+    },
+    {
+      "ref": "Filipenses 4:6-7",
+      "texto": "Por nada estéis afanosos, sino sean conocidas vuestras peticiones delante de Dios en toda oración y ruego, con acción de gracias. Y la paz de Dios, que sobrepasa todo entendimiento, guardará vuestros corazones y vuestros pensamientos en Cristo Jesús."
+    },
+    {
+      "ref": "Josué 1:9",
+      "texto": "Mira que te mando que te esfuerces y seas valiente; no temas ni desmayes, porque Jehová tu Dios estará contigo en dondequiera que vayas."
+    },
+    {
+      "ref": "Salmo 46:1",
+      "texto": "Dios es nuestro amparo y fortaleza, nuestro pronto auxilio en las tribulaciones."
+    },
+    {
+      "ref": "Isaías 40:31",
+      "texto": "Pero los que esperan a Jehová tendrán nuevas fuerzas; levantarán alas como las águilas; correrán, y no se cansarán; caminarán, y no se fatigarán."
+    },
+    {
+      "ref": "Lamentaciones 3:22-23",
+      "texto": "Por la misericordia de Jehová no hemos sido consumidos, porque nunca decayeron sus misericordias. Nuevas son cada mañana; grande es tu fidelidad."
+    },
+    {
+      "ref": "Juan 14:27",
+      "texto": "La paz os dejo, mi paz os doy; yo no os la doy como el mundo la da. No se turbe vuestro corazón, ni tenga miedo."
+    },
+    {
+      "ref": "Romanos 12:2",
+      "texto": "No os conforméis a este siglo, sino transformaos por medio de la renovación de vuestro entendimiento, para que comprobéis cuál sea la buena voluntad de Dios, agradable y perfecta."
+    },
+    {
+      "ref": "2 Corintios 5:17",
+      "texto": "De modo que si alguno está en Cristo, nueva criatura es; las cosas viejas pasaron; he aquí todas son hechas nuevas."
+    },
+    {
+      "ref": "Salmo 121:1-2",
+      "texto": "Alzaré mis ojos a los montes; ¿de dónde vendrá mi socorro? Mi socorro viene de Jehová, que hizo los cielos y la tierra."
+    },
+    {
+      "ref": "Salmo 119:105",
+      "texto": "Lámpara es a mis pies tu palabra, y lumbrera a mi camino."
+    },
+    {
+      "ref": "Mateo 6:33",
+      "texto": "Mas buscad primeramente el reino de Dios y su justicia, y todas estas cosas os serán añadidas."
+    },
+    {
+      "ref": "Mateo 28:20",
+      "texto": "Y he aquí yo estoy con vosotros todos los días, hasta el fin del mundo."
+    },
+    {
+      "ref": "Romanos 5:8",
+      "texto": "Mas Dios muestra su amor para con nosotros, en que siendo aún pecadores, Cristo murió por nosotros."
+    },
+    {
+      "ref": "Efesios 2:8-9",
+      "texto": "Porque por gracia sois salvos por medio de la fe; y esto no de vosotros, pues es don de Dios; no por obras, para que nadie se gloríe."
+    },
+    {
+      "ref": "1 Pedro 5:7",
+      "texto": "Echando toda vuestra ansiedad sobre él, porque él tiene cuidado de vosotros."
+    },
+    {
+      "ref": "Salmo 27:1",
+      "texto": "Jehová es mi luz y mi salvación; ¿de quién temeré? Jehová es la fortaleza de mi vida; ¿de quién he de atemorizarme?"
+    },
+    {
+      "ref": "Proverbios 16:3",
+      "texto": "Encomienda a Jehová tus obras, y tus pensamientos serán afirmados."
+    },
+    {
+      "ref": "2 Timoteo 1:7",
+      "texto": "Porque no nos ha dado Dios espíritu de cobardía, sino de poder, de amor y de dominio propio."
+    },
+    {
+      "ref": "Salmo 34:8",
+      "texto": "Gustad, y ved que es bueno Jehová; dichoso el hombre que confía en él."
+    },
+    {
+      "ref": "Juan 15:5",
+      "texto": "Yo soy la vid, vosotros los pámpanos; el que permanece en mí, y yo en él, éste lleva mucho fruto; porque separados de mí nada podéis hacer."
+    },
+    {
+      "ref": "Colosenses 3:23",
+      "texto": "Y todo lo que hagáis, hacedlo de corazón, como para el Señor y no para los hombres."
+    },
+    {
+      "ref": "Santiago 1:5",
+      "texto": "Y si alguno de vosotros tiene falta de sabiduría, pídala a Dios, el cual da a todos abundantemente y sin reproche, y le será dada."
+    },
+    {
+      "ref": "Salmo 118:24",
+      "texto": "Este es el día que hizo Jehová; nos gozaremos y alegraremos en él."
+    },
+    {
+      "ref": "2 Timoteo 1:12",
+      "texto": "Yo sé a quién he creído, y estoy seguro que es poderoso para guardar mi depósito para aquel día."
+    },
+    {
+      "ref": "Mateo 5:16",
+      "texto": "Así alumbre vuestra luz delante de los hombres, para que vean vuestras buenas obras, y glorifiquen a vuestro Padre que está en los cielos."
+    },
+    {
+      "ref": "Jeremías 29:11",
+      "texto": "Porque yo sé los pensamientos que tengo acerca de vosotros, dice Jehová, pensamientos de paz, y no de mal, para daros el fin que esperáis."
+    },
+    {
+      "ref": "1 Juan 4:19",
+      "texto": "Nosotros le amamos a él, porque él nos amó primero."
+    }
+  ],
+  "muro": []
+}

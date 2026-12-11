@@ -1,0 +1,113 @@
+{
+  "_nota": "DATOS DE EJEMPLO, SOLO PARA VER CÓMO SE VE. Se cargan con ?demo en la dirección. No son reales.",
+  "avisos": [
+    {
+      "id": "d1",
+      "titulo": "Retiro de jóvenes",
+      "acento": "ejemplo",
+      "texto": "Texto de ejemplo para ver cómo se ve un aviso largo en la pantalla de inicio.",
+      "tono": "naranja"
+    }
+  ],
+  "eventos": [
+    {
+      "id": "e1",
+      "titulo": "Evento de ejemplo",
+      "fecha": "2026-12-20",
+      "hora": "18:00",
+      "lugar": "San Pedro 352",
+      "detalle": "Evento ficticio.",
+      "especial": true,
+      "area": "iglesia"
+    },
+    {
+      "id": "e2",
+      "titulo": "Salida de jóvenes (ejemplo)",
+      "fecha": "2026-12-26",
+      "hora": "15:00",
+      "lugar": "Por definir",
+      "detalle": "Ficticio.",
+      "area": "jovenes"
+    }
+  ],
+  "turnos": {
+    "roles": [
+      "Recepción",
+      "Sonido",
+      "Transmisión",
+      "Escuela dominical",
+      "Alabanza"
+    ],
+    "semanas": [
+      {
+        "fecha": "2026-12-13",
+        "asignaciones": {
+          "Recepción": "Persona A",
+          "Sonido": "Persona B",
+          "Transmisión": "Persona C",
+          "Escuela dominical": "Persona D",
+          "Alabanza": "Persona E"
+        }
+      },
+      {
+        "fecha": "2026-12-20",
+        "asignaciones": {
+          "Recepción": "Persona B",
+          "Sonido": "Persona C",
+          "Transmisión": "Persona A",
+          "Escuela dominical": "Persona E",
+          "Alabanza": "Persona D"
+        }
+      }
+    ]
+  },
+  "cumpleanos": [
+    {
+      "nombre": "Persona A",
+      "dia": 14,
+      "mes": 12
+    },
+    {
+      "nombre": "Persona B",
+      "dia": 3,
+      "mes": 1
+    },
+    {
+      "nombre": "Persona C",
+      "dia": 25,
+      "mes": 12
+    }
+  ],
+  "alabanza": {
+    "ensayos": [
+      {
+        "nombre": "Ensayo semanal",
+        "dia": 3,
+        "hora": "20:30",
+        "fin": "22:00"
+      }
+    ],
+    "domingo": {
+      "fecha": "2026-12-13",
+      "canciones": [
+        "Canción de ejemplo 1",
+        "Canción de ejemplo 2",
+        "Canción de ejemplo 3"
+      ]
+    }
+  },
+  "muro": [
+    {
+      "id": "m1",
+      "texto": "Petición de ejemplo: por la salud de un hermano.",
+      "autor": "Hermano de la iglesia",
+      "fecha": "2026-12-10"
+    },
+    {
+      "id": "m2",
+      "texto": "Otra petición de ejemplo: por los exámenes de los jóvenes.",
+      "autor": "",
+      "fecha": "2026-12-09"
+    }
+  ]
+}

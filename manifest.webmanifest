@@ -1,0 +1,17 @@
+{
+  "name": "Iglesia Bautista Filadelfia",
+  "short_name": "Filadelfia",
+  "description": "La app de la Iglesia Bautista Filadelfia de La Florida",
+  "lang": "es-CL",
+  "start_url": "./#/inicio",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#194F90",
+  "theme_color": "#194F90",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
