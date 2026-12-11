@@ -1,6 +1,6 @@
-const VERSION = 'fil-v1';
+const VERSION = 'fil-v2';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'manifest.webmanifest',
-  'img/logo-blanco.png', 'img/logo-azul.png', 'img/cruz-blanca.png', 'img/cruz-azul.png', 'img/icon-192.png',
+  'img/logo-blanco.png', 'img/logo-azul.png', 'img/cruz-blanca.png', 'img/cruz-azul.png', 'img/icon-192.png', 'img/qr.png',
   'fonts/Montserrat-Light.ttf', 'fonts/Montserrat-Medium.ttf', 'fonts/Montserrat-SemiBold.ttf', 'fonts/Montserrat-ExtraBold.ttf',
   'fonts/InstrumentSerif-Italic.ttf', 'fonts/InstrumentSerif-Regular.ttf', 'data/contenido.json'];
 

@@ -311,6 +311,7 @@ function vMas(sub) {
       <div class="card"><h3>${ios ? 'En iPhone (Safari)' : 'En Android (Chrome)'}</h3><ol class="pasos">${ios
         ? '<li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> (cuadrado con flecha).</li><li>Elige <b>Agregar a pantalla de inicio</b>.</li><li>Toca <b>Agregar</b>. Listo: aparece el ícono de Filadelfia.</li>'
         : '<li>Abre esta página en <b>Chrome</b>.</li><li>Toca los <b>tres puntos</b> arriba a la derecha.</li><li>Elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.</li><li>Confirma. Listo.</li>'}</ol></div>
+      <div class="card" style="text-align:center"><h3>Compártela con un hermano</h3><img class="qr" src="img/qr.png" alt="Código QR de la app" onerror="this.remove()"><p class="muted">Que apunte la cámara aquí.</p></div>
       <div class="card"><h3>${ios ? 'En Android' : 'En iPhone'}</h3><p class="muted">${ios ? 'Chrome → tres puntos → Instalar app.' : 'Safari → Compartir → Agregar a pantalla de inicio.'}</p></div></main>` };
   }
   let h = head('Más', '', D.iglesia.nombre) + `<main>
