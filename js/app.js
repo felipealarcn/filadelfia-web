@@ -393,4 +393,8 @@ document.addEventListener('submit', e => {
 applyCfg();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyCfg);
 cargar().then(render).catch(() => { $('#app').innerHTML = '<main><div class="card"><div class="empty"><span class="serif">Sin conexión</span>Abre la app una vez con internet para guardarla.</div></div></main>'; });
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const tenia = !!navigator.serviceWorker.controller; let recargado = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tenia && !recargado) { recargado = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { });
+}
