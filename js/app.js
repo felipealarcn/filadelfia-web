@@ -76,7 +76,7 @@ const ICON = {
 const TABS = [['inicio', 'Inicio'], ['horarios', 'Horarios'], ['predicas', 'Prédicas'], ['espacio', 'Mi espacio'], ['mas', 'Más']];
 function tabbar(active) {
   $('#tabbar').innerHTML = TABS.map(([k, n]) =>
-    `<a href="#/${k}" class="${k === active ? 'on' : ''}" aria-label="${n}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</a>`).join('');
+    `<a href="#/${k}" class="${k === active ? 'on' : ''}" aria-label="${n}"${k === active ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</a>`).join('');
 }
 const head = (t, acento, sub, back) => `<header class="page-head">${back ? `<a class="back" href="${back}">← Volver</a><br>` : ''}<h1>${esc(t)}${acento ? ` <em>${esc(acento)}</em>` : ''}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</header>`;
 const seg = (items, cur) => `<nav class="seg">${items.map(([h, n]) => `<a href="${h}" class="${h === cur ? 'on' : ''}">${n}</a>`).join('')}</nav>`;
@@ -136,10 +136,11 @@ function vInicio() {
   const dark = cfg.tema === 'oscuro' || (cfg.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   let html = `<header class="topbar"><img src="img/${dark ? 'logo-blanco' : 'logo-azul'}.png" alt="Iglesia Bautista Filadelfia"><span>${DIAS[n.wd]} ${n.d} de ${MESES[n.m - 1]}</span></header>`;
   if (avisos.length) {
-    html += `<section class="slides" id="slides" role="region" aria-roledescription="carrusel" aria-label="Avisos"><div class="track" id="track">${avisos.map(a => {
-      if (a.imagen) return `<article class="slide"><img class="bgi" src="${esc(a.imagen)}" alt="" aria-hidden="true" draggable="false"><img class="fgi" src="${esc(a.imagen)}" alt="${esc(a.alt || a.titulo || 'Aviso')}" draggable="false" decoding="async"></article>`;
+    html += `<section class="slides" id="slides" role="region" aria-roledescription="carrusel" aria-label="Avisos"><div class="track" id="track">${avisos.map((a, i) => {
+      const g = `role="group" aria-roledescription="diapositiva" aria-label="${i + 1} de ${avisos.length}"`;
+      if (a.imagen) return `<article class="slide" ${g}><img class="bgi" src="${esc(a.imagen)}" alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async"><img class="fgi" src="${esc(a.imagen)}" alt="${esc(a.alt || a.titulo || 'Aviso')}" draggable="false" decoding="async"></article>`;
       const t = TONO[a.tono] || TONO.azul;
-      return `<article class="slide txt ${esc(a.tono === 'azul' ? '' : a.tono)}" data-color="${t[0]}"><img class="lg" src="img/logo-${t[1] === 'azul' ? 'azul' : 'blanco'}.png" alt="Filadelfia">
+      return `<article ${g} class="slide txt ${esc(a.tono === 'azul' ? '' : a.tono)}" data-color="${t[0]}"><img class="lg" src="img/logo-${t[1] === 'azul' ? 'azul' : 'blanco'}.png" alt="Filadelfia">
         <div class="tit">${esc(a.titulo)}</div>${a.acento ? `<div class="ace">${esc(a.acento)}</div>` : ''}${a.texto ? `<div class="txt">${esc(a.texto)}</div>` : ''}</article>`;
     }).join('')}</div>
       ${avisos.length > 1 ? `<div class="dots" id="dots">${avisos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</section>`;

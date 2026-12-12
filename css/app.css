@@ -1,9 +1,9 @@
-@font-face{font-family:Montserrat;font-weight:300;src:url(../fonts/Montserrat-Light.ttf)}
-@font-face{font-family:Montserrat;font-weight:500;src:url(../fonts/Montserrat-Medium.ttf)}
-@font-face{font-family:Montserrat;font-weight:600;src:url(../fonts/Montserrat-SemiBold.ttf)}
-@font-face{font-family:Montserrat;font-weight:800;src:url(../fonts/Montserrat-ExtraBold.ttf)}
-@font-face{font-family:"Instrument Serif";font-style:italic;src:url(../fonts/InstrumentSerif-Italic.ttf)}
-@font-face{font-family:"Instrument Serif";font-style:normal;src:url(../fonts/InstrumentSerif-Regular.ttf)}
+@font-face{font-family:Montserrat;font-display:swap;font-weight:300;src:url(../fonts/Montserrat-Light.woff2) format('woff2')}
+@font-face{font-family:Montserrat;font-display:swap;font-weight:500;src:url(../fonts/Montserrat-Medium.woff2) format('woff2')}
+@font-face{font-family:Montserrat;font-display:swap;font-weight:600;src:url(../fonts/Montserrat-SemiBold.woff2) format('woff2')}
+@font-face{font-family:Montserrat;font-display:swap;font-weight:800;src:url(../fonts/Montserrat-ExtraBold.woff2) format('woff2')}
+@font-face{font-family:"Instrument Serif";font-display:swap;font-style:italic;src:url(../fonts/InstrumentSerif-Italic.woff2) format('woff2')}
+@font-face{font-family:"Instrument Serif";font-display:swap;font-style:normal;src:url(../fonts/InstrumentSerif-Regular.woff2) format('woff2')}
 
 :root{
   --azul:#194F90; --noche:#0A1B30; --hondo:#112C4C; --celeste:#83AADE; --crema:#F4EFE6;
@@ -203,3 +203,10 @@ body::before{transition:background .4s}
 
 .petition .t,.card>p,.verso blockquote{white-space:pre-line;overflow-wrap:anywhere}
 .btn:disabled{opacity:.4;cursor:default}
+
+/* Accesibilidad */
+a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:10px}
+#tabbar a:focus-visible{outline-offset:-3px}
+.btn.small{min-height:36px}
+.chk{min-width:28px;min-height:28px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

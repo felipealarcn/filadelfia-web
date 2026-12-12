@@ -1,8 +1,8 @@
-const VERSION = 'fil-v17';
+const VERSION = 'fil-v18';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'manifest.webmanifest',
   'img/logo-blanco.png', 'img/logo-azul.png', 'img/cruz-blanca.png', 'img/cruz-azul.png', 'img/icon-192.png', 'img/qr.png', 'img/avisos/culto-domingo-13dic.jpg', 'img/avisos/taller-evangelismo.jpg', 'img/avisos/avanzada-misionera.jpg', 'img/avisos/velada-fe.jpg',
-  'fonts/Montserrat-Light.ttf', 'fonts/Montserrat-Medium.ttf', 'fonts/Montserrat-SemiBold.ttf', 'fonts/Montserrat-ExtraBold.ttf',
-  'fonts/InstrumentSerif-Italic.ttf', 'fonts/InstrumentSerif-Regular.ttf', 'data/contenido.json'];
+  'fonts/Montserrat-Light.woff2', 'fonts/Montserrat-Medium.woff2', 'fonts/Montserrat-SemiBold.woff2', 'fonts/Montserrat-ExtraBold.woff2',
+  'fonts/InstrumentSerif-Italic.woff2', 'fonts/InstrumentSerif-Regular.woff2', 'data/contenido.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => fetch(new Request(u, { cache: 'reload' })).then(r => c.put(u, r))))).then(() => self.skipWaiting()));
