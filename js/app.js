@@ -150,16 +150,30 @@ function vInicio() {
 let autoTimer = null;
 function iniciarSlides() {
   const tr = $('#track'), dots = $('#dots'); if (!tr) return;
-  const slides = [...tr.children]; let idx = 0, ultimo = 0;
-  const setTop = () => { };
-  setTop();
-  const ir = i => tr.scrollTo({ left: i * tr.clientWidth, behavior: 'smooth' });
-  tr.addEventListener('scroll', () => {
-    const i = Math.round(tr.scrollLeft / tr.clientWidth); if (i !== idx) { idx = i; [...(dots?.children || [])].forEach((d, k) => d.classList.toggle('on', k === i)); setTop(); }
-  }, { passive: true });
+  const reales = [...tr.children], n = reales.length;
+  let idx = 0, ultimo = 0, fin = null;      // idx = posición real (0..n-1)
+  const W = () => tr.clientWidth;
+  const pintar = i => [...(dots?.children || [])].forEach((d, k) => d.classList.toggle('on', k === i));
+  // Carrusel infinito: copia del último al principio y del primero al final
+  if (n > 1) {
+    const cl = el => { const c = el.cloneNode(true); c.setAttribute('aria-hidden', 'true'); return c; };
+    tr.insertBefore(cl(reales[n - 1]), reales[0]); tr.appendChild(cl(reales[0]));
+    const saltar = pos => { tr.style.scrollSnapType = 'none'; tr.scrollLeft = pos * W(); requestAnimationFrame(() => { tr.style.scrollSnapType = ''; }); };
+    saltar(1);
+    const reajustar = () => {
+      const pos = Math.round(tr.scrollLeft / W());
+      if (pos === 0) saltar(n); else if (pos === n + 1) saltar(1);
+    };
+    tr.addEventListener('scroll', () => {
+      const pos = Math.round(tr.scrollLeft / W());
+      const i = (pos - 1 + n) % n; if (i !== idx) { idx = i; pintar(i); }
+      clearTimeout(fin); fin = setTimeout(reajustar, 120);
+    }, { passive: true });
+    window.addEventListener('resize', () => { tr.style.scrollSnapType = 'none'; tr.scrollLeft = (idx + 1) * W(); requestAnimationFrame(() => { tr.style.scrollSnapType = ''; }); });
+  }
+  const ir = pos => tr.scrollTo({ left: pos * W(), behavior: 'smooth' });
   ['pointerdown', 'touchstart', 'wheel'].forEach(ev => tr.addEventListener(ev, () => { ultimo = Date.now(); }, { passive: true }));
-  window.addEventListener('scroll', setTop, { passive: true });
-  if (slides.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) autoTimer = setInterval(() => { if (document.hidden || Date.now() - ultimo < 12000) return; ir((idx + 1) % slides.length); }, 6000);
+  if (n > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) autoTimer = setInterval(() => { if (document.hidden || Date.now() - ultimo < 12000) return; ir(idx + 2); }, 6000);
 }
 
 function filaEvento(e) {

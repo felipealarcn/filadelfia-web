@@ -44,16 +44,6 @@
       "imagen": "img/avisos/avanzada-misionera.jpg",
       "alt": "Avanzada Misionera 2027. Sábado 19 de diciembre desde las 15:00, en apoyo a Misión Bautista Genezaret, La Pintana. Todos están convocados",
       "hasta": "2026-12-19"
-    },
-    {
-      "id": "culto-domingo",
-      "imagen": "img/avisos/culto-domingo.jpg",
-      "alt": "Este domingo, culto de adoración 12:00 hrs. San Pedro 352, La Florida"
-    },
-    {
-      "id": "jovenes-sabado",
-      "imagen": "img/avisos/jovenes-sabado.jpg",
-      "alt": "Unión de Jóvenes, sábado 17:00 hrs. San Pedro 352, La Florida"
     }
   ],
   "reuniones": [
