@@ -142,7 +142,7 @@ input:focus,textarea:focus,select:focus{outline:0;border-color:var(--accent)}
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;
   background:var(--card);
   border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom) + 4px)}
-#tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;text-decoration:none;color:var(--ink2);font-size:.64rem;font-weight:700}
+#tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;text-decoration:none;color:var(--ink2);font-size:clamp(10px,.64rem,11.5px);font-weight:700;white-space:nowrap}
 #tabbar a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tabbar a.on{color:var(--accent)}
 #toast{position:fixed;left:50%;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 12px);transform:translate(-50%,20px);background:var(--ink);color:var(--bg);
@@ -202,3 +202,4 @@ body::before{transition:background .4s}
 .cuando{display:inline!important;color:var(--accent);font-weight:700}
 
 .petition .t,.card>p,.verso blockquote{white-space:pre-line;overflow-wrap:anywhere}
+.btn:disabled{opacity:.4;cursor:default}

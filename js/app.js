@@ -352,15 +352,17 @@ function vMas(sub) {
   }
   if (sub === 'ajustes') {
     return { html: head('Ajustes', '', 'Tema y tamaño de letra', '#/mas') + `<main><div class="card"><h3>Tema</h3><div class="row">${[['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([k, n]) => `<button class="btn ${cfg.tema === k ? 'primary' : ''}" data-a="tema:${k}">${n}</button>`).join('')}</div></div>
-      <div class="card"><h3>Tamaño de letra</h3><div class="row" style="align-items:center"><button class="btn" data-a="tam:-1" aria-label="Más chica">A−</button><b style="flex:1;text-align:center">${cfg.tam}</b><button class="btn" data-a="tam:1" aria-label="Más grande">A+</button></div>
+      <div class="card"><h3>Tamaño de letra</h3><div class="row" style="align-items:center"><button class="btn" data-a="tam:-1" aria-label="Más chica"${cfg.tam <= 14 ? ' disabled' : ''}>A−</button><b style="flex:1;text-align:center">${cfg.tam === 16 ? 'Normal' : cfg.tam + ' px'}</b><button class="btn" data-a="tam:1" aria-label="Más grande"${cfg.tam >= 24 ? ' disabled' : ''}>A+</button></div>
       <p class="muted" style="margin-top:10px">Así se ve este texto con el tamaño elegido.</p></div>
       <div class="card"><h3>Mis datos</h3><p class="muted">Tus notas y peticiones están solo en este teléfono.</p><div class="row"><button class="btn danger" data-a="borrar-todo">Borrar mis datos</button></div></div></main>` };
   }
   if (sub === 'instalar') {
-    const ios = esIOS();
+    const ios = esIOS(), android = /Android/.test(navigator.userAgent);
     return { html: head('Instalar', 'la app', 'Gratis, sin tienda de aplicaciones', '#/mas') + `<main>${standalone() ? '<div class="card">✓ Ya la estás usando como app.</div>' : ''}
-      <div class="card"><h3>${ios ? 'En iPhone (Safari)' : 'En Android (Chrome)'}</h3><ol class="pasos">${ios
+      ${instalarEvt && !standalone() ? '<button class="btn primary full" data-a="instalar-ahora">Instalar ahora</button>' : ''}
+      <div class="card"><h3>${ios ? 'En iPhone (Safari)' : android ? 'En Android (Chrome)' : 'En el computador (Chrome o Edge)'}</h3><ol class="pasos">${ios
         ? '<li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> (cuadrado con flecha).</li><li>Elige <b>Agregar a pantalla de inicio</b>.</li><li>Toca <b>Agregar</b>. Listo: aparece el ícono de Filadelfia.</li>'
+        : !android ? '<li>Abre esta página en <b>Chrome</b> o <b>Edge</b>.</li><li>Busca el ícono de <b>instalar</b> al final de la barra de direcciones.</li><li>Confirma. Listo.</li>'
         : '<li>Abre esta página en <b>Chrome</b>.</li><li>Toca los <b>tres puntos</b> arriba a la derecha.</li><li>Elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.</li><li>Confirma. Listo.</li>'}</ol></div>
       <div class="card" style="text-align:center"><h3>Compártela con un hermano</h3><img class="qr" src="img/qr.png" alt="Código QR de la app" onerror="this.remove()"><p class="muted">Que apunte la cámara aquí.</p></div>
       <div class="card"><h3>${ios ? 'En Android' : 'En iPhone'}</h3><p class="muted">${ios ? 'Chrome → tres puntos → Instalar app.' : 'Safari → Compartir → Agregar a pantalla de inicio.'}</p></div></main>` };
@@ -423,7 +425,8 @@ document.addEventListener('click', e => {
     case 'tam': cfg.tam = Math.max(14, Math.min(24, cfg.tam + +arg)); saveCfg(); render(); break;
     case 'borrar-todo': if (confirm('Se borrarán tus notas, peticiones y versículos de este teléfono. ¿Seguir?')) { Object.keys(localStorage).filter(k => k.startsWith('fil.') && k !== 'fil.ajustes').forEach(k => localStorage.removeItem(k)); toast('Datos borrados'); } break;
     case 'compartir-app': e.preventDefault(); compartir('Esta es la app de la Iglesia Bautista Filadelfia: ' + location.origin + location.pathname.replace(/index\.html$/, '')); break;
-    case 'copiar-ofrenda': { const o = D.iglesia.ofrendas; navigator.clipboard?.writeText(Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n')).then(() => toast('Copiado')); break; }
+    case 'instalar-ahora': if (instalarEvt) { instalarEvt.prompt(); instalarEvt.userChoice.finally(() => { instalarEvt = null; render(); }); } break;
+    case 'copiar-ofrenda': { const o = D.iglesia.ofrendas; navigator.clipboard.writeText(Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k[0].toUpperCase() + k.slice(1)}: ${v}`).join('\n')).then(() => toast('Copiado'), () => toast('No se pudo copiar')); break; }
     case 'compartir-lista': { const s = D.alabanza.domingo; compartir(`Lista del domingo ${s.fecha ? fechaLarga(s.fecha) : ''}\n` + s.canciones.map((c, i) => `${i + 1}. ${c}`).join('\n'), 'Lista del domingo'); break; }
   }
 });
@@ -440,6 +443,9 @@ document.addEventListener('submit', e => {
 });
 
 // ---------- arranque ----------
+let instalarEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalarEvt = e; if (location.hash === '#/mas/instalar') render(); });
+addEventListener('appinstalled', () => { instalarEvt = null; });
 applyCfg();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { applyCfg(); if (D && cfg.tema === 'auto') render(); });
 cargar().then(() => render()).catch(() => { $('#app').innerHTML = '<main><div class="card"><div class="empty"><span class="serif">Sin conexión</span>Abre la app una vez con internet para guardarla.</div></div></main>'; });
