@@ -4,7 +4,7 @@ La app de la Iglesia Bautista Filadelfia de La Florida (San Pedro 352). Es una P
 
 ## Cómo cambiar el contenido
 Todo está en `data/contenido.json`. Se edita, se sube a GitHub y la app se actualiza sola.
-- `avisos`: las tarjetas grandes de Inicio (`tono`: azul, dorado, naranja o rojo).
+- `avisos`: lo primero que se ve en Inicio, a pantalla completa y cambiando cada 6 segundos. Cada aviso es una **imagen vertical de 1080 × 1920 px (9:16)**, igual que las historias de Instagram (`Redes/KIT-FILADELFIA/10-Anuncios/historias`): `{ "id": "...", "imagen": "img/avisos/nombre.jpg", "alt": "texto que dice el aviso", "color": "#hex del borde superior de la imagen" }`. Guardar la imagen en `img/avisos/`. Dejar el logo arriba, el texto importante lejos de los bordes (unos 250 px libres arriba y 250 abajo). También se acepta un aviso solo de texto: `{ "titulo", "acento", "texto", "tono": "azul|dorado|naranja|rojo" }`.
 - `reuniones`: horarios semanales (`dia` 0 = domingo … 6 = sábado).
 - `eventos`: `{id, titulo, fecha "2026-12-20", hora "18:00", lugar, detalle, especial, area}`.
 - `turnos`: `roles` y `semanas` con `asignaciones`.

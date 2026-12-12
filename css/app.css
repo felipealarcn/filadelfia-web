@@ -173,3 +173,24 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .topbar{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 20px 8px;max-width:640px;margin:0 auto}
 .topbar img{height:30px}
 .topbar span{font-size:.78rem;font-weight:600;color:var(--ink2)}
+
+/* Avisos a pantalla completa */
+.slides{position:relative;margin-top:env(safe-area-inset-top);height:calc(100svh - var(--tabh,64px) - env(safe-area-inset-top));overflow:hidden;background:#0A1B30}
+.track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative}
+.slide img{width:100%;height:100%;object-fit:cover;display:block}
+.slide.txt{background:linear-gradient(150deg,#2260ad,var(--azul) 50%,var(--hondo));color:#fff;padding:90px 28px 90px;display:flex;flex-direction:column;justify-content:center}
+.slide.txt.dorado{background:linear-gradient(150deg,#f3cc7a,#ECBF62 55%,#c99a33);color:#0A1B30}
+.slide.txt.naranja{background:linear-gradient(150deg,#f5a553,var(--naranja) 55%,#c4691a)}
+.slide.txt.rojo{background:linear-gradient(150deg,#e8585a,var(--rojo) 55%,#a22225)}
+.slide.txt .lg{position:absolute;top:26px;left:50%;transform:translateX(-50%);width:150px;height:auto}
+.slide.txt .tit{font-size:2.6rem;font-weight:800;line-height:1;letter-spacing:-.02em}
+.slide.txt .ace{font-family:var(--serif);font-style:italic;font-size:2.8rem;line-height:1;margin-top:4px}
+.slide.txt .txt{margin-top:16px;font-size:1.05rem;opacity:.92}
+.slides .dots{position:absolute;left:0;right:0;bottom:10px;margin:0}
+.slides .dots i{background:rgba(255,255,255,.45)}
+.slides .dots i.on{background:#fff}
+.slides .more{position:absolute;left:0;right:0;bottom:22px;text-align:center;color:#fff;font-size:1.3rem;line-height:1;opacity:.8;animation:rebote 1.8s infinite;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+@keyframes rebote{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+body::before{transition:background .4s}

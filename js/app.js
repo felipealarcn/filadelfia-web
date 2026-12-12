@@ -121,16 +121,19 @@ function vInicio() {
   const guardado = ls.get('versos', []).some(x => x.ref === v.ref);
   const hoy = reunionesDe(n.wd);
   const ev = eventosFuturos().slice(0, 2);
-  const dark = cfg.tema === 'oscuro' || (cfg.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  let html = `<header class="topbar"><img src="img/${dark ? 'logo-blanco' : 'logo-azul'}.png" alt="Iglesia Bautista Filadelfia"><span>${DIAS[n.wd]} ${n.d} de ${MESES[n.m - 1]}</span></header>${demoBadge()}<main style="padding-top:4px">`;
+  const TONO = { azul: ['#2260ad', 'blanco'], dorado: ['#f3cc7a', 'azul'], naranja: ['#f5a553', 'blanco'], rojo: ['#e8585a', 'blanco'] };
+  let html = '';
   if (D.avisos.length) {
-    html += `<div class="avisos" id="avisos">${D.avisos.map(a => `<article class="aviso ${esc(a.tono === 'azul' ? '' : a.tono)}">
-      <div class="tit">${esc(a.titulo)}</div>${a.acento ? `<div class="ace">${esc(a.acento)}</div>` : ''}${a.texto ? `<div class="txt">${esc(a.texto)}</div>` : ''}</article>`).join('')}</div>
-      ${D.avisos.length > 1 ? `<div class="dots" id="dots">${D.avisos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}`;
+    html += `<section class="slides" id="slides"><div class="track" id="track">${D.avisos.map(a => {
+      if (a.imagen) return `<article class="slide" data-color="${esc(a.color || '#0A1B30')}"><img src="${esc(a.imagen)}" alt="${esc(a.alt || a.titulo || 'Aviso')}"></article>`;
+      const t = TONO[a.tono] || TONO.azul;
+      return `<article class="slide txt ${esc(a.tono === 'azul' ? '' : a.tono)}" data-color="${t[0]}"><img class="lg" src="img/logo-${t[1] === 'azul' ? 'azul' : 'blanco'}.png" alt="Filadelfia">
+        <div class="tit">${esc(a.titulo)}</div>${a.acento ? `<div class="ace">${esc(a.acento)}</div>` : ''}${a.texto ? `<div class="txt">${esc(a.texto)}</div>` : ''}</article>`;
+    }).join('')}</div>
+      ${D.avisos.length > 1 ? `<div class="dots" id="dots">${D.avisos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}<div class="more" aria-hidden="true">⌄</div></section>`;
   }
+  html += `${demoBadge()}<main style="padding-top:16px">`;
   if (enVivo()) html += `<a class="vivo" href="${esc(D.iglesia.redes.youtube_vivo)}" target="_blank" rel="noopener"><span class="pulso"></span><div><b>Estamos en vivo</b><span>Únete a la reunión de adoración por YouTube</span></div></a>`;
-  if (!standalone() && !ls.get('ocultarInstalar', false))
-    html += `<div class="instalar"><div><b>Instálala en tu teléfono</b><span>Queda en tu pantalla de inicio, como una app.</span></div><button data-a="ir:/mas/instalar">Cómo</button></div>`;
   html += `<div class="section-title">Versículo del día</div><div class="verso"><div class="lbl">${esc(v.ref)}</div><blockquote>«${esc(v.texto)}»</blockquote><cite>Reina-Valera 1960</cite>
     <div class="row"><button class="btn small" data-a="guardar-verso">${guardado ? '✓ Guardado' : 'Guardar'}</button><button class="btn small" data-a="compartir-verso">Compartir</button></div></div>`;
   if (hoy.length) html += `<div class="section-title">Hoy</div><div class="card list">${hoy.map(r => filaReunion(r)).join('')}</div>`;
@@ -140,10 +143,21 @@ function vInicio() {
     <a class="tile ala" href="#/alabanza"><span class="ic">♪</span><div><b>Alabanza</b><small>Ministerio</small></div></a>
     <a class="tile alt" href="#/muro"><span class="ic">🙏</span><div><b>Muro de oración</b><small>Oremos juntos</small></div></a>
     <a class="tile alt" href="#/horarios/turnos"><span class="ic">🗓</span><div><b>Turnos</b><small>Mi servicio</small></div></a></div></main>`;
-  return { html, after() {
-    const av = $('#avisos'), dots = $('#dots'); if (!av || !dots) return;
-    av.addEventListener('scroll', () => { const i = Math.round(av.scrollLeft / (av.firstElementChild.offsetWidth + 12)); [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
-  } };
+  return { html, after: iniciarSlides };
+}
+let autoTimer = null;
+function iniciarSlides() {
+  const tr = $('#track'), dots = $('#dots'); if (!tr) return;
+  const slides = [...tr.children]; let idx = 0, ultimo = 0;
+  const setTop = () => { const pasado = window.scrollY > tr.offsetHeight * 0.6; document.documentElement.style.setProperty('--topc', pasado ? 'var(--bg)' : slides[idx].dataset.color); };
+  setTop();
+  const ir = i => tr.scrollTo({ left: i * tr.clientWidth, behavior: 'smooth' });
+  tr.addEventListener('scroll', () => {
+    const i = Math.round(tr.scrollLeft / tr.clientWidth); if (i !== idx) { idx = i; [...(dots?.children || [])].forEach((d, k) => d.classList.toggle('on', k === i)); setTop(); }
+  }, { passive: true });
+  ['pointerdown', 'touchstart', 'wheel'].forEach(ev => tr.addEventListener(ev, () => { ultimo = Date.now(); }, { passive: true }));
+  window.addEventListener('scroll', setTop, { passive: true });
+  if (slides.length > 1) autoTimer = setInterval(() => { if (document.hidden || Date.now() - ultimo < 12000) return; ir((idx + 1) % slides.length); }, 6000);
 }
 
 function filaEvento(e) {
@@ -342,8 +356,8 @@ function render() {
     case 'mas': v = vMas(s); break;
     default: v = vInicio(); tab = 'inicio';
   }
-  document.documentElement.style.setProperty('--topc', p === 'jovenes' ? '#f5a553' : 'var(--bg)');
-  $('#app').innerHTML = v.html; tabbar(tab); v.after?.();
+  clearInterval(autoTimer); document.documentElement.style.setProperty('--topc', p === 'jovenes' ? '#f5a553' : 'var(--bg)');
+  $('#app').innerHTML = v.html; tabbar(tab); document.documentElement.style.setProperty('--tabh', $('#tabbar').offsetHeight + 'px'); v.after?.();
   if (!render.first) window.scrollTo(0, 0); render.first = false;
 }
 render.first = true;
