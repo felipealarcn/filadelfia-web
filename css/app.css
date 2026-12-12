@@ -27,7 +27,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{font-size:var(--fs);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:500;line-height:1.45;
-  padding-bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 16px)}
+  padding-bottom:calc(var(--tab) + max(6px,calc(env(safe-area-inset-bottom) - 14px)) + 16px)}
 h1,h2,h3,p{margin:0}
 a{color:inherit}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -145,7 +145,7 @@ input:focus,textarea:focus,select:focus{outline:0;border-color:var(--accent)}
 #tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;text-decoration:none;color:var(--ink2);font-size:.64rem;font-weight:700}
 #tabbar a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tabbar a.on{color:var(--accent)}
-#toast{position:fixed;left:50%;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 20px);transform:translate(-50%,20px);background:var(--ink);color:var(--bg);
+#toast{position:fixed;left:50%;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 12px);transform:translate(-50%,20px);background:var(--ink);color:var(--bg);
   padding:10px 16px;border-radius:12px;font-size:.85rem;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:30}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
@@ -167,3 +167,9 @@ input:focus,textarea:focus,select:focus{outline:0;border-color:var(--accent)}
 .linkrow b{display:block;font-weight:700}
 .linkrow span{font-size:.8rem;color:var(--ink2)}
 .linkrow .chev{margin-left:auto;color:var(--ink2)}
+
+/* Barra superior sólida bajo la hora del teléfono (evita el difuminado) */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--topc,var(--bg));z-index:40}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 20px 8px;max-width:640px;margin:0 auto}
+.topbar img{height:30px}
+.topbar span{font-size:.78rem;font-weight:600;color:var(--ink2)}

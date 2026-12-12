@@ -121,16 +121,16 @@ function vInicio() {
   const guardado = ls.get('versos', []).some(x => x.ref === v.ref);
   const hoy = reunionesDe(n.wd);
   const ev = eventosFuturos().slice(0, 2);
-  let html = `<section class="hero"><img class="cross" src="img/cruz-blanca.png" alt=""><img class="logo" src="img/logo-blanco.png" alt="Iglesia Bautista Filadelfia">
-    <h1>${saludo},<br><em>bienvenido</em></h1><p>${DIAS[n.wd]} ${n.d} de ${MESES[n.m - 1]} · ${esc(D.iglesia.lema)}</p></section>${demoBadge()}<main>`;
-  if (!standalone() && !ls.get('ocultarInstalar', false))
-    html += `<div class="instalar"><div><b>Instálala en tu teléfono</b><span>Queda en tu pantalla de inicio, como una app.</span></div><button data-a="ir:/mas/instalar">Cómo</button></div>`;
-  if (enVivo()) html += `<a class="vivo" href="${esc(D.iglesia.redes.youtube_vivo)}" target="_blank" rel="noopener"><span class="pulso"></span><div><b>Estamos en vivo</b><span>Únete a la reunión de adoración por YouTube</span></div></a>`;
+  const dark = cfg.tema === 'oscuro' || (cfg.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  let html = `<header class="topbar"><img src="img/${dark ? 'logo-blanco' : 'logo-azul'}.png" alt="Iglesia Bautista Filadelfia"><span>${DIAS[n.wd]} ${n.d} de ${MESES[n.m - 1]}</span></header>${demoBadge()}<main style="padding-top:4px">`;
   if (D.avisos.length) {
-    html += `<div class="section-title">Avisos</div><div class="avisos" id="avisos">${D.avisos.map(a => `<article class="aviso ${esc(a.tono === 'azul' ? '' : a.tono)}">
+    html += `<div class="avisos" id="avisos">${D.avisos.map(a => `<article class="aviso ${esc(a.tono === 'azul' ? '' : a.tono)}">
       <div class="tit">${esc(a.titulo)}</div>${a.acento ? `<div class="ace">${esc(a.acento)}</div>` : ''}${a.texto ? `<div class="txt">${esc(a.texto)}</div>` : ''}</article>`).join('')}</div>
       ${D.avisos.length > 1 ? `<div class="dots" id="dots">${D.avisos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}`;
   }
+  if (enVivo()) html += `<a class="vivo" href="${esc(D.iglesia.redes.youtube_vivo)}" target="_blank" rel="noopener"><span class="pulso"></span><div><b>Estamos en vivo</b><span>Únete a la reunión de adoración por YouTube</span></div></a>`;
+  if (!standalone() && !ls.get('ocultarInstalar', false))
+    html += `<div class="instalar"><div><b>Instálala en tu teléfono</b><span>Queda en tu pantalla de inicio, como una app.</span></div><button data-a="ir:/mas/instalar">Cómo</button></div>`;
   html += `<div class="section-title">Versículo del día</div><div class="verso"><div class="lbl">${esc(v.ref)}</div><blockquote>«${esc(v.texto)}»</blockquote><cite>Reina-Valera 1960</cite>
     <div class="row"><button class="btn small" data-a="guardar-verso">${guardado ? '✓ Guardado' : 'Guardar'}</button><button class="btn small" data-a="compartir-verso">Compartir</button></div></div>`;
   if (hoy.length) html += `<div class="section-title">Hoy</div><div class="card list">${hoy.map(r => filaReunion(r)).join('')}</div>`;
@@ -342,6 +342,7 @@ function render() {
     case 'mas': v = vMas(s); break;
     default: v = vInicio(); tab = 'inicio';
   }
+  document.documentElement.style.setProperty('--topc', p === 'jovenes' ? '#f5a553' : 'var(--bg)');
   $('#app').innerHTML = v.html; tabbar(tab); v.after?.();
   if (!render.first) window.scrollTo(0, 0); render.first = false;
 }
