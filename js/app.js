@@ -122,7 +122,8 @@ function vInicio() {
   const hoy = reunionesDe(n.wd);
   const ev = eventosFuturos().slice(0, 2);
   const TONO = { azul: ['#2260ad', 'blanco'], dorado: ['#f3cc7a', 'azul'], naranja: ['#f5a553', 'blanco'], rojo: ['#e8585a', 'blanco'] };
-  let html = '';
+  const dark = cfg.tema === 'oscuro' || (cfg.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  let html = `<header class="topbar"><img src="img/${dark ? 'logo-blanco' : 'logo-azul'}.png" alt="Iglesia Bautista Filadelfia"><span>${DIAS[n.wd]} ${n.d} de ${MESES[n.m - 1]}</span></header>`;
   if (D.avisos.length) {
     html += `<section class="slides" id="slides"><div class="track" id="track">${D.avisos.map(a => {
       if (a.imagen) return `<article class="slide" data-color="${esc(a.color || '#0A1B30')}"><img src="${esc(a.imagen)}" alt="${esc(a.alt || a.titulo || 'Aviso')}"></article>`;
@@ -149,7 +150,7 @@ let autoTimer = null;
 function iniciarSlides() {
   const tr = $('#track'), dots = $('#dots'); if (!tr) return;
   const slides = [...tr.children]; let idx = 0, ultimo = 0;
-  const setTop = () => { const pasado = window.scrollY > tr.offsetHeight * 0.6; document.documentElement.style.setProperty('--topc', pasado ? 'var(--bg)' : slides[idx].dataset.color); };
+  const setTop = () => { };
   setTop();
   const ir = i => tr.scrollTo({ left: i * tr.clientWidth, behavior: 'smooth' });
   tr.addEventListener('scroll', () => {
