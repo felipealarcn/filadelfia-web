@@ -102,53 +102,17 @@ function rango(e) {
   const [h, m] = e.hora.split(':').map(Number); const fh = Math.min(23, h + 2);
   return { todo: false, ini: `${f}T${pad2(h)}${pad2(m)}00`, fin: `${f}T${pad2(fh)}${pad2(h + 2 > 23 ? 59 : m)}00` };
 }
-const AVISOS_CAL = { 0: 'Sin recordatorio', 60: '1 hora antes', 1440: '1 día antes', 2880: '2 días antes' };
-function ics(e, aviso = 60) {
+function ics(e) {
   const r = rango(e);
   const t = s => String(s || '').replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
-  const alarma = aviso > 0 ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${t(e.titulo)}`, `TRIGGER:-PT${aviso}M`, 'END:VALARM'] : [];
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Filadelfia//ES', 'BEGIN:VEVENT', `UID:${e.id}@filadelfia`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
     r.todo ? `DTSTART;VALUE=DATE:${r.ini}` : `DTSTART:${r.ini}`, r.todo ? `DTEND;VALUE=DATE:${r.fin}` : `DTEND:${r.fin}`,
-    `SUMMARY:${t(e.titulo)}`, `LOCATION:${t(e.lugar || D.iglesia.direccion)}`, `DESCRIPTION:${t(e.detalle)}`, ...alarma, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    `SUMMARY:${t(e.titulo)}`, `LOCATION:${t(e.lugar || D.iglesia.direccion)}`, `DESCRIPTION:${t(e.detalle)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }
-async function entregarICS(e, aviso) {
-  const texto = ics(e, aviso), nombre = (e.id || 'evento') + '.ics';
-  const file = new File([texto], nombre, { type: 'text/calendar' });
-  // en el celular, la hoja de compartir ofrece «Calendario» y deja elegir en cuál guardarlo
-  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: e.titulo }); return; } } catch (err) { if (err.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texto], { type: 'text/calendar' })); a.download = nombre;
-  document.body.appendChild(a); a.click(); a.remove();
+function descargarICS(e) {
+  const blob = new Blob([ics(e)], { type: 'text/calendar' }); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'evento.ics'; document.body.appendChild(a); a.click(); a.remove();
 }
-const isoLocal = s => s.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})$/, '$1-$2-$3T$4:$5:$6');
-function urlGoogle(e) {
-  const r = rango(e);
-  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: e.titulo, dates: `${r.ini}/${r.fin}`, details: e.detalle || '', location: e.lugar || D.iglesia.direccion, ctz: 'America/Santiago' });
-}
-function urlOutlook(e) {
-  const r = rango(e); const q = { path: '/calendar/action/compose', rru: 'addevent', subject: e.titulo, body: e.detalle || '', location: e.lugar || D.iglesia.direccion };
-  if (r.todo) { q.allday = 'true'; q.startdt = r.ini.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'); q.enddt = r.fin.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'); }
-  else { q.startdt = isoLocal(r.ini); q.enddt = isoLocal(r.fin); }
-  return 'https://outlook.live.com/calendar/0/deeplink/compose?' + new URLSearchParams(q);
-}
-function hojaCalendario(id) {
-  const e = (D.eventos || []).find(x => x.id === id); if (!e) return;
-  cerrarHoja();
-  const x = parseISO(e.fecha);
-  const h = document.createElement('div'); h.id = 'hoja'; h.setAttribute('role', 'dialog'); h.setAttribute('aria-modal', 'true'); h.setAttribute('aria-label', 'Agregar al calendario');
-  h.innerHTML = `<div class="velo" data-a="cerrar-hoja"></div><div class="panel"><div class="asa"></div>
-    <h3>Agregar al calendario</h3><p class="muted"><b>${esc(e.titulo)}</b><br>${DIAS[x.wd]} ${x.d} de ${MESES[x.m - 1]}${e.hora ? ' · ' + e.hora : ' · todo el día'}${e.lugar ? ' · ' + esc(e.lugar) : ''}</p>
-    <label for="av">Recordatorio</label><select id="av">${Object.entries(AVISOS_CAL).map(([k, v]) => `<option value="${k}"${+k === +(ls.get('aviso-cal', 60)) ? ' selected' : ''}>${v}</option>`).join('')}</select>
-    <div class="opts">
-      <button class="opt" data-a="cal-ics:${esc(id)}"><span class="ic">📅</span><div><b>Calendario del teléfono</b><span>Apple, Samsung u otro: eliges en cuál guardarlo</span></div></button>
-      <a class="opt" href="${esc(urlGoogle(e))}" target="_blank" rel="noopener"><span class="ic">G</span><div><b>Google Calendar</b><span>Eliges tu calendario antes de guardar</span></div></a>
-      <a class="opt" href="${esc(urlOutlook(e))}" target="_blank" rel="noopener"><span class="ic">O</span><div><b>Outlook</b><span>Eliges tu calendario antes de guardar</span></div></a>
-      <button class="opt" data-a="cal-compartir:${esc(id)}"><span class="ic">↗</span><div><b>Compartir el evento</b><span>Enviar fecha y lugar por mensaje</span></div></button>
-    </div><button class="btn full" data-a="cerrar-hoja" style="margin-top:12px">Cancelar</button></div>`;
-  document.body.appendChild(h); document.body.style.overflow = 'hidden';
-  requestAnimationFrame(() => h.classList.add('on')); h.querySelector('select').focus();
-}
-function cerrarHoja() { const h = $('#hoja'); if (h) { h.remove(); document.body.style.overflow = ''; } }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarHoja(); });
 const mapsApple = () => `https://maps.apple.com/?q=${encodeURIComponent('Iglesia Bautista Filadelfia')}&ll=${D.iglesia.lat},${D.iglesia.lon}`;
 const mapsGoogle = () => `https://www.google.com/maps/search/?api=1&query=${D.iglesia.lat},${D.iglesia.lon}`;
 const wa = txt => D.iglesia.whatsapp ? `https://wa.me/${D.iglesia.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(txt)}` : '';
@@ -229,7 +193,7 @@ function filaEvento(e) {
   const x = parseISO(e.fecha); const col = AREA_COLOR[e.area] || AREA_COLOR.iglesia;
   return `<div class="item"><div class="when"><b>${x.d}</b><small>${MESES[x.m - 1].slice(0, 3)}</small></div><div class="body">
     <b>${esc(e.titulo)} ${e.especial ? '<span class="tag">Especial</span>' : ''}</b><span>${diasHasta(e.fecha) < 14 ? '<b class="cuando">' + cuando(diasHasta(e.fecha)) + '</b> · ' : ''}${DIAS[x.wd]}${e.hora ? ' · ' + e.hora : ''}${e.lugar ? ' · ' + esc(e.lugar) : ''}</span>${e.detalle ? `<span style="display:block;margin-top:2px">${esc(e.detalle)}</span>` : ''}
-    <div class="row" style="margin-top:8px"><button class="btn small" data-a="cal:${esc(e.id)}">+ Calendario</button></div></div><span class="dot" style="background:${col}"></span></div>`;
+    <div class="row" style="margin-top:8px"><button class="btn small" data-a="ics:${esc(e.id)}">+ Calendario</button></div></div><span class="dot" style="background:${col}"></span></div>`;
 }
 
 const SEG_H = [['#/horarios', 'Semana'], ['#/horarios/eventos', 'Eventos'], ['#/horarios/turnos', 'Turnos'], ['#/horarios/cumples', 'Cumpleaños']];
@@ -425,7 +389,7 @@ function render(irArriba = false) {
     case 'mas': v = vMas(s); break;
     default: v = vInicio(); tab = 'inicio';
   }
-  cerrarHoja(); clearInterval(autoTimer); quitarResize?.(); quitarResize = null; const y = window.scrollY; document.documentElement.style.setProperty('--topc', p === 'jovenes' ? '#f5a553' : 'var(--bg)');
+  clearInterval(autoTimer); quitarResize?.(); quitarResize = null; const y = window.scrollY; document.documentElement.style.setProperty('--topc', p === 'jovenes' ? '#f5a553' : 'var(--bg)');
   $('#app').innerHTML = v.html; tabbar(tab); document.documentElement.style.setProperty('--tabh', $('#tabbar').offsetHeight + 'px'); v.after?.();
   window.scrollTo(0, irArriba === true ? 0 : y);   // solo sube al cambiar de pantalla; al tocar un botón se queda donde estaba
 }
@@ -443,10 +407,7 @@ document.addEventListener('click', e => {
     case 'compartir-verso': { const v = verso(); compartir(`«${v.texto}»\n— ${v.ref} (RVR1960)\n\nIglesia Bautista Filadelfia`); break; }
     case 'compartir-guardado': { const v = ls.get('versos', [])[+arg]; if (v) compartir(`«${v.texto}»\n— ${v.ref} (RVR1960)`); break; }
     case 'quitar-verso': { const l = ls.get('versos', []); l.splice(+arg, 1); ls.set('versos', l); render(); break; }
-    case 'cal': hojaCalendario(arg); break;
-    case 'cerrar-hoja': cerrarHoja(); break;
-    case 'cal-ics': { const ev = D.eventos.find(x => x.id === arg); const av = +($('#av')?.value ?? 60); ls.set('aviso-cal', av); cerrarHoja(); if (ev) entregarICS(ev, av); break; }
-    case 'cal-compartir': { const ev = D.eventos.find(x => x.id === arg); cerrarHoja(); if (ev) compartir(`${ev.titulo}\n${fechaLarga(ev.fecha)}${ev.hora ? ' · ' + ev.hora : ''}\n${ev.lugar || D.iglesia.direccion}${ev.detalle ? '\n' + ev.detalle : ''}\n\nIglesia Bautista Filadelfia`, ev.titulo); break; }
+    case 'ics': { const ev = D.eventos.find(x => x.id === arg); if (ev) descargarICS(ev); break; }
     case 'video': { const box = el.closest('.video'); box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(arg)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Video"></iframe>`; break; }
     case 'nota-de': { const p = D.predicas.find(x => x.id === arg); history.replaceState({ nota: { titulo: p.titulo, pasaje: p.pasaje, predicador: p.predicador, fecha: p.fecha } }, ''); location.hash = '#/espacio/nota/nueva'; break; }
     case 'nota-del': { if (confirm('¿Borrar esta nota?')) { ls.set('notas', ls.get('notas', []).filter(n => n.id !== arg)); location.hash = '#/espacio/notas'; } break; }
