@@ -1,4 +1,4 @@
-const VERSION = 'fil-v11';
+const VERSION = 'fil-v12';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'manifest.webmanifest',
   'img/logo-blanco.png', 'img/logo-azul.png', 'img/cruz-blanca.png', 'img/cruz-azul.png', 'img/icon-192.png', 'img/qr.png', 'img/avisos/culto-domingo-13dic.jpg', 'img/avisos/taller-evangelismo.jpg', 'img/avisos/avanzada-misionera.jpg', 'img/avisos/velada-fe.jpg',
   'fonts/Montserrat-Light.ttf', 'fonts/Montserrat-Medium.ttf', 'fonts/Montserrat-SemiBold.ttf', 'fonts/Montserrat-ExtraBold.ttf',
@@ -20,5 +20,9 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match(req).then(r => r || caches.match('index.html'))));
     return;
   }
-  e.respondWith(caches.match(req).then(r => r || fetch(req).then(n => { const c = n.clone(); caches.open(VERSION).then(x => x.put(req, c)); return n; })));
+  // imágenes y fuentes: del caché al instante y se actualizan por detrás (así un aviso reemplazado se ve en la siguiente visita)
+  e.respondWith(caches.match(req).then(r => {
+    const red = fetch(req).then(n => { if (n.ok) { const c = n.clone(); caches.open(VERSION).then(x => x.put(req, c)); } return n; }).catch(() => r);
+    return r || red;
+  }));
 });

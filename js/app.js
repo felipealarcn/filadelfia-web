@@ -95,9 +95,9 @@ function eventosFuturos(area) {
 function ics(e) {
   const f = e.fecha.replace(/-/g, ''); const h = (e.hora || '12:00').replace(':', '') + '00';
   const finH = String(Math.min(23, +(e.hora || '12:00').slice(0, 2) + 2)).padStart(2, '0') + (e.hora || '12:00').slice(3, 5) + '00';
-  const t = s => String(s || '').replace(/[,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const t = s => String(s || '').replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Filadelfia//ES', 'BEGIN:VEVENT', `UID:${e.id}@filadelfia`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
-    `DTSTART;TZID=America/Santiago:${f}T${h}`, `DTEND;TZID=America/Santiago:${f}T${finH}`, `SUMMARY:${t(e.titulo)}`, `LOCATION:${t(e.lugar || D.iglesia.direccion)}`, `DESCRIPTION:${t(e.detalle)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    `DTSTART:${f}T${h}`, `DTEND:${f}T${finH}`, `SUMMARY:${t(e.titulo)}`, `LOCATION:${t(e.lugar || D.iglesia.direccion)}`, `DESCRIPTION:${t(e.detalle)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }
 function descargarICS(e) {
   const blob = new Blob([ics(e)], { type: 'text/calendar' }); const a = document.createElement('a');
@@ -127,12 +127,12 @@ function vInicio() {
   let html = `<header class="topbar"><img src="img/${dark ? 'logo-blanco' : 'logo-azul'}.png" alt="Iglesia Bautista Filadelfia"><span>${DIAS[n.wd]} ${n.d} de ${MESES[n.m - 1]}</span></header>`;
   if (avisos.length) {
     html += `<section class="slides" id="slides" role="region" aria-roledescription="carrusel" aria-label="Avisos"><div class="track" id="track">${avisos.map(a => {
-      if (a.imagen) return `<article class="slide"><img class="bgi" src="${esc(a.imagen)}" alt="" aria-hidden="true"><img class="fgi" src="${esc(a.imagen)}" alt="${esc(a.alt || a.titulo || 'Aviso')}"></article>`;
+      if (a.imagen) return `<article class="slide"><img class="bgi" src="${esc(a.imagen)}" alt="" aria-hidden="true" draggable="false"><img class="fgi" src="${esc(a.imagen)}" alt="${esc(a.alt || a.titulo || 'Aviso')}" draggable="false" decoding="async"></article>`;
       const t = TONO[a.tono] || TONO.azul;
       return `<article class="slide txt ${esc(a.tono === 'azul' ? '' : a.tono)}" data-color="${t[0]}"><img class="lg" src="img/logo-${t[1] === 'azul' ? 'azul' : 'blanco'}.png" alt="Filadelfia">
         <div class="tit">${esc(a.titulo)}</div>${a.acento ? `<div class="ace">${esc(a.acento)}</div>` : ''}${a.texto ? `<div class="txt">${esc(a.texto)}</div>` : ''}</article>`;
     }).join('')}</div>
-      ${avisos.length > 1 ? `<div class="dots" id="dots">${avisos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}<div class="more" aria-hidden="true">⌄</div></section>`;
+      ${avisos.length > 1 ? `<div class="dots" id="dots">${avisos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</section>`;
   }
   html += `${demoBadge()}<main style="padding-top:16px">`;
   if (enVivo()) html += `<a class="vivo" href="${esc(D.iglesia.redes.youtube_vivo)}" target="_blank" rel="noopener"><span class="pulso"></span><div><b>Estamos en vivo</b><span>Únete a la reunión de adoración por YouTube</span></div></a>`;
@@ -147,7 +147,7 @@ function vInicio() {
     <a class="tile alt" href="#/horarios/turnos"><span class="ic">🗓</span><div><b>Turnos</b><small>Mi servicio</small></div></a></div></main>`;
   return { html, after: iniciarSlides };
 }
-let autoTimer = null;
+let autoTimer = null, quitarResize = null;
 function iniciarSlides() {
   const tr = $('#track'), dots = $('#dots'); if (!tr) return;
   const reales = [...tr.children], n = reales.length;
@@ -165,11 +165,14 @@ function iniciarSlides() {
       if (pos === 0) saltar(n); else if (pos === n + 1) saltar(1);
     };
     tr.addEventListener('scroll', () => {
+      if (tr.scrollTop) tr.scrollTop = 0;   // nunca debe moverse en vertical
       const pos = Math.round(tr.scrollLeft / W());
       const i = (pos - 1 + n) % n; if (i !== idx) { idx = i; pintar(i); }
       clearTimeout(fin); fin = setTimeout(reajustar, 120);
     }, { passive: true });
-    window.addEventListener('resize', () => { tr.style.scrollSnapType = 'none'; tr.scrollLeft = (idx + 1) * W(); requestAnimationFrame(() => { tr.style.scrollSnapType = ''; }); });
+    const alRedimensionar = () => { tr.style.scrollSnapType = 'none'; tr.scrollLeft = (idx + 1) * W(); requestAnimationFrame(() => { tr.style.scrollSnapType = ''; }); };
+    window.addEventListener('resize', alRedimensionar);
+    quitarResize = () => window.removeEventListener('resize', alRedimensionar);
   }
   const ir = pos => tr.scrollTo({ left: pos * W(), behavior: 'smooth' });
   ['pointerdown', 'touchstart', 'wheel'].forEach(ev => tr.addEventListener(ev, () => { ultimo = Date.now(); }, { passive: true }));
@@ -357,7 +360,7 @@ function vMas(sub) {
 }
 
 // ---------- ruteo ----------
-function render() {
+function render(irArriba = false) {
   if (!D) return;
   const parts = (location.hash.replace(/^#\/?/, '') || 'inicio').split('/');
   const [p, s, a] = parts;
@@ -372,12 +375,11 @@ function render() {
     case 'mas': v = vMas(s); break;
     default: v = vInicio(); tab = 'inicio';
   }
-  clearInterval(autoTimer); document.documentElement.style.setProperty('--topc', p === 'jovenes' ? '#f5a553' : 'var(--bg)');
+  clearInterval(autoTimer); quitarResize?.(); quitarResize = null; const y = window.scrollY; document.documentElement.style.setProperty('--topc', p === 'jovenes' ? '#f5a553' : 'var(--bg)');
   $('#app').innerHTML = v.html; tabbar(tab); document.documentElement.style.setProperty('--tabh', $('#tabbar').offsetHeight + 'px'); v.after?.();
-  if (!render.first) window.scrollTo(0, 0); render.first = false;
+  window.scrollTo(0, irArriba === true ? 0 : y);   // solo sube al cambiar de pantalla; al tocar un botón se queda donde estaba
 }
-render.first = true;
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', () => render(true));
 
 // ---------- acciones ----------
 document.addEventListener('click', e => {
@@ -421,8 +423,8 @@ document.addEventListener('submit', e => {
 
 // ---------- arranque ----------
 applyCfg();
-matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyCfg);
-cargar().then(render).catch(() => { $('#app').innerHTML = '<main><div class="card"><div class="empty"><span class="serif">Sin conexión</span>Abre la app una vez con internet para guardarla.</div></div></main>'; });
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { applyCfg(); if (D && cfg.tema === 'auto') render(); });
+cargar().then(() => render()).catch(() => { $('#app').innerHTML = '<main><div class="card"><div class="empty"><span class="serif">Sin conexión</span>Abre la app una vez con internet para guardarla.</div></div></main>'; });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   const tenia = !!navigator.serviceWorker.controller; let recargado = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tenia && !recargado) { recargado = true; location.reload(); } });
