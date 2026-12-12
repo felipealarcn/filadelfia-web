@@ -239,7 +239,8 @@ function vHorarios(sub) {
 function vPredicas() {
   const ps = [...D.predicas].sort((a, b) => b.fecha.localeCompare(a.fecha));
   let h = head('Prédicas', '', 'Vuelve a ver los cultos y toma notas') + `<main>`;
-  for (const p of ps) {
+  if (!ps.length) h += `<div class="card">${empty('Aún no hay prédicas', 'Las publicamos después de cada culto.')}</div>`;
+  for (const p of ps.filter(x => x.youtube)) {
     h += `<div class="card"><div class="video" data-yt="${esc(p.youtube)}"><button data-a="video:${esc(p.youtube)}" aria-label="Ver video" style="background-image:url(https://i.ytimg.com/vi/${encodeURIComponent(p.youtube)}/hqdefault.jpg)"><span>▶</span></button></div>
       <h3 style="margin-top:12px">${esc(p.titulo)}</h3><p class="muted">${fechaLarga(p.fecha)}${p.predicador ? ' · ' + esc(p.predicador) : ''}${p.pasaje ? ' · ' + esc(p.pasaje) : ''}</p>
       <div class="row"><button class="btn small primary" data-a="nota-de:${esc(p.id)}">Tomar notas</button><a class="btn small" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener">Abrir en YouTube</a></div></div>`;
@@ -278,7 +279,7 @@ function vEspacio(sub, arg) {
   return { html: h + '</main>' };
 }
 function petItem(p) {
-  return `<div class="item petition ${p.resp ? 'done' : ''}"><button class="chk ${p.resp ? 'on' : ''}" data-a="pet-toggle:${p.id}" aria-label="Marcar como respondida">${p.resp ? '✓' : ''}</button>
+  return `<div class="item petition ${p.resp ? 'done' : ''}"><button class="chk ${p.resp ? 'on' : ''}" data-a="pet-toggle:${p.id}" aria-label="Marcar como respondida" aria-pressed="${p.resp ? 'true' : 'false'}">${p.resp ? '✓' : ''}</button>
     <div class="body"><b class="t">${esc(p.texto)}</b><span>${esc(p.cat)} · ${p.resp ? 'Respondida ' + fechaLarga(p.resp) : fechaLarga(p.fecha)}</span></div><button class="btn small danger" data-a="pet-del:${p.id}" aria-label="Borrar">✕</button></div>`;
 }
 function vNota(id) {
@@ -286,13 +287,16 @@ function vNota(id) {
   const n = ns.find(x => x.id === id) || { id: uid(), fecha: cl().iso, titulo: '', predicador: '', pasaje: '', texto: '', ...(history.state?.nota || {}) };
   const pre = history.state?.nota;
   const nueva = !ns.some(x => x.id === n.id);
+  // borrador: si se cierra la app a medio escribir, el texto sigue ahí
+  const clave = nueva ? 'nueva' : n.id, bor = ls.get('borrador', null);
+  if (bor && bor.clave === clave && !pre) Object.assign(n, bor.campos);
   const h = head(nueva ? 'Nueva' : 'Editar', 'nota', '', '#/espacio/notas') + `<main><div class="card"><form data-f="nota"><input type="hidden" name="id" value="${esc(n.id)}"><input type="hidden" name="fecha" value="${esc(n.fecha)}">
     <label for="nt" style="margin-top:0">Título</label><input id="nt" name="titulo" value="${esc(n.titulo)}">
     <label for="np">Pasaje</label><input id="np" name="pasaje" value="${esc(n.pasaje)}" placeholder="Ej: Filipenses 1:6">
     <label for="nd">Predicador</label><input id="nd" name="predicador" value="${esc(n.predicador)}">
     <label for="nx">Notas</label><textarea id="nx" name="texto" style="min-height:240px">${esc(n.texto)}</textarea>
     <div class="row"><button class="btn primary" type="submit">Guardar</button>${nueva ? '' : `<button class="btn" type="button" data-a="nota-share:${esc(n.id)}">Compartir</button><button class="btn danger" type="button" data-a="nota-del:${esc(n.id)}">Borrar</button>`}</div></form></div></main>`;
-  return { html: h };
+  return { html: h, after() { const f = $('form[data-f=nota]'); f?.addEventListener('input', () => ls.set('borrador', { clave, campos: Object.fromEntries(new FormData(f)) })); } };
 }
 
 // --- Muro de oración (moderado: se publica lo que el equipo de oración aprueba) ---
@@ -410,7 +414,7 @@ document.addEventListener('click', e => {
     case 'ics': { const ev = D.eventos.find(x => x.id === arg); if (ev) descargarICS(ev); break; }
     case 'video': { const box = el.closest('.video'); box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(arg)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Video"></iframe>`; break; }
     case 'nota-de': { const p = D.predicas.find(x => x.id === arg); history.replaceState({ nota: { titulo: p.titulo, pasaje: p.pasaje, predicador: p.predicador, fecha: p.fecha } }, ''); location.hash = '#/espacio/nota/nueva'; break; }
-    case 'nota-del': { if (confirm('¿Borrar esta nota?')) { ls.set('notas', ls.get('notas', []).filter(n => n.id !== arg)); location.hash = '#/espacio/notas'; } break; }
+    case 'nota-del': { if (confirm('¿Borrar esta nota?')) { ls.set('borrador', null); ls.set('notas', ls.get('notas', []).filter(n => n.id !== arg)); location.hash = '#/espacio/notas'; } break; }
     case 'nota-share': { const n = ls.get('notas', []).find(x => x.id === arg); if (n) compartir(`${n.titulo}\n${[n.pasaje, n.predicador].filter(Boolean).join(' · ')}\n\n${n.texto}`, n.titulo); break; }
     case 'pet-toggle': { const l = ls.get('oracion', []); const p = l.find(x => x.id === arg); if (p) { p.resp = p.resp ? null : cl().iso; ls.set('oracion', l); if (p.resp) toast('¡Gloria a Dios!'); render(); } break; }
     case 'pet-del': { if (confirm('¿Borrar esta petición?')) { ls.set('oracion', ls.get('oracion', []).filter(x => x.id !== arg)); render(); } break; }
@@ -426,8 +430,8 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   const f = e.target.closest('form[data-f]'); if (!f) return; e.preventDefault();
   const d = Object.fromEntries(new FormData(f));
-  if (f.dataset.f === 'pet') { const l = ls.get('oracion', []); l.unshift({ id: uid(), texto: d.texto.trim(), cat: d.cat, fecha: cl().iso, resp: null }); ls.set('oracion', l); toast('Agregada'); render(); }
-  if (f.dataset.f === 'nota') { const l = ls.get('notas', []); const i = l.findIndex(x => x.id === d.id); const n = { id: d.id, fecha: d.fecha, titulo: d.titulo, pasaje: d.pasaje, predicador: d.predicador, texto: d.texto }; if (i < 0) l.push(n); else l[i] = n; ls.set('notas', l); toast('Nota guardada'); history.replaceState(null, ''); location.hash = '#/espacio/notas'; }
+  if (f.dataset.f === 'pet') { if (!d.texto.trim()) { toast('Escribe tu petición'); return; } const l = ls.get('oracion', []); l.unshift({ id: uid(), texto: d.texto.trim(), cat: d.cat, fecha: cl().iso, resp: null }); ls.set('oracion', l); toast('Agregada'); render(); }
+  if (f.dataset.f === 'nota') { if (!(d.titulo + d.texto + d.pasaje).trim()) { toast('La nota está vacía'); return; } ls.set('borrador', null); const l = ls.get('notas', []); const i = l.findIndex(x => x.id === d.id); const n = { id: d.id, fecha: d.fecha, titulo: d.titulo, pasaje: d.pasaje, predicador: d.predicador, texto: d.texto }; if (i < 0) l.push(n); else l[i] = n; ls.set('notas', l); toast('Nota guardada'); history.replaceState(null, ''); location.hash = '#/espacio/notas'; }
   if (f.dataset.f === 'muro') {
     const txt = `Petición de oración${d.anon ? ' (sin nombre)' : ''}:\n${d.texto.trim()}`; const url = wa(txt);
     if (url) window.open(url, '_blank'); else compartir(txt, 'Petición de oración');

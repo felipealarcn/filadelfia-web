@@ -200,3 +200,5 @@ body::before{transition:background .4s}
 .slide img{-webkit-user-drag:none;user-select:none}
 
 .cuando{display:inline!important;color:var(--accent);font-weight:700}
+
+.petition .t,.card>p,.verso blockquote{white-space:pre-line;overflow-wrap:anywhere}
