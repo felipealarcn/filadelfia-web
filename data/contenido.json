@@ -34,6 +34,12 @@
       "hasta": "2026-12-12"
     },
     {
+      "id": "culto-domingo-13dic",
+      "imagen": "img/avisos/culto-domingo-13dic.jpg",
+      "alt": "Este domingo los esperamos. Culto de adoración, 13 de diciembre, 12:00 hrs. San Pedro 352, La Florida",
+      "hasta": "2026-12-13"
+    },
+    {
       "id": "taller-evangelismo",
       "imagen": "img/avisos/taller-evangelismo.jpg",
       "alt": "Taller de Evangelismo y Misiones con el misionero Max Brito de Jesús. Lunes 14 y martes 15 de diciembre, 21:00, por Zoom. Obligatorio para los participantes de la Avanzada Chiloé 2027",

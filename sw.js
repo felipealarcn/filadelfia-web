@@ -1,6 +1,6 @@
-const VERSION = 'fil-v10';
+const VERSION = 'fil-v11';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'manifest.webmanifest',
-  'img/logo-blanco.png', 'img/logo-azul.png', 'img/cruz-blanca.png', 'img/cruz-azul.png', 'img/icon-192.png', 'img/qr.png', 'img/avisos/taller-evangelismo.jpg', 'img/avisos/avanzada-misionera.jpg', 'img/avisos/velada-fe.jpg',
+  'img/logo-blanco.png', 'img/logo-azul.png', 'img/cruz-blanca.png', 'img/cruz-azul.png', 'img/icon-192.png', 'img/qr.png', 'img/avisos/culto-domingo-13dic.jpg', 'img/avisos/taller-evangelismo.jpg', 'img/avisos/avanzada-misionera.jpg', 'img/avisos/velada-fe.jpg',
   'fonts/Montserrat-Light.ttf', 'fonts/Montserrat-Medium.ttf', 'fonts/Montserrat-SemiBold.ttf', 'fonts/Montserrat-ExtraBold.ttf',
   'fonts/InstrumentSerif-Italic.ttf', 'fonts/InstrumentSerif-Regular.ttf', 'data/contenido.json'];
 
