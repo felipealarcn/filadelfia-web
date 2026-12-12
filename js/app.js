@@ -37,6 +37,8 @@ function cl(d = new Date()) {
 }
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return { y, m, d, wd: new Date(Date.UTC(y, m - 1, d)).getUTCDay() }; };
 const fechaLarga = s => { const x = parseISO(s); return `${DIAS[x.wd]} ${x.d} de ${MESES[x.m - 1]}`; };
+const diasHasta = iso => { const n = cl(), x = parseISO(iso); return Math.round((Date.UTC(x.y, x.m - 1, x.d) - Date.UTC(n.y, n.m - 1, n.d)) / 864e5); };
+const cuando = d => d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : d < 7 ? `En ${d} días` : d < 14 ? 'La próxima semana' : `En ${Math.round(d / 7)} semanas`;
 const hhmm = (h, m) => String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
 const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
@@ -89,8 +91,8 @@ function versiculoDelDia() {
 function enVivo() { const n = cl(); return n.wd === 0 && n.h * 60 + n.mi >= 11 * 60 + 45 && n.h * 60 + n.mi <= 14 * 60; }
 function reunionesDe(dia) { return D.reuniones.filter(r => r.dia === dia).sort((a, b) => mins(a.hora) - mins(b.hora)); }
 function eventosFuturos(area) {
-  const hoy = cl().iso;
-  return (D.eventos || []).filter(e => e.fecha >= hoy && (!area || e.area === area)).sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
+  const n = cl(), hoy = n.iso, ahora = n.h * 60 + n.mi;
+  return (D.eventos || []).filter(e => (e.fecha > hoy || (e.fecha === hoy && (!e.hora || mins(e.hora) + 120 > ahora))) && (!area || e.area === area)).sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
 }
 const pad2 = n => String(n).padStart(2, '0');
 // inicio y fin del evento (2 h de duración; sin hora = todo el día)
@@ -226,7 +228,7 @@ function iniciarSlides() {
 function filaEvento(e) {
   const x = parseISO(e.fecha); const col = AREA_COLOR[e.area] || AREA_COLOR.iglesia;
   return `<div class="item"><div class="when"><b>${x.d}</b><small>${MESES[x.m - 1].slice(0, 3)}</small></div><div class="body">
-    <b>${esc(e.titulo)} ${e.especial ? '<span class="tag">Especial</span>' : ''}</b><span>${DIAS[x.wd]}${e.hora ? ' · ' + e.hora : ''}${e.lugar ? ' · ' + esc(e.lugar) : ''}</span>${e.detalle ? `<span style="display:block;margin-top:2px">${esc(e.detalle)}</span>` : ''}
+    <b>${esc(e.titulo)} ${e.especial ? '<span class="tag">Especial</span>' : ''}</b><span>${diasHasta(e.fecha) < 14 ? '<b class="cuando">' + cuando(diasHasta(e.fecha)) + '</b> · ' : ''}${DIAS[x.wd]}${e.hora ? ' · ' + e.hora : ''}${e.lugar ? ' · ' + esc(e.lugar) : ''}</span>${e.detalle ? `<span style="display:block;margin-top:2px">${esc(e.detalle)}</span>` : ''}
     <div class="row" style="margin-top:8px"><button class="btn small" data-a="cal:${esc(e.id)}">+ Calendario</button></div></div><span class="dot" style="background:${col}"></span></div>`;
 }
 
@@ -251,16 +253,20 @@ function vHorarios(sub) {
     const sem = (D.turnos.semanas || []).filter(s => s.fecha >= n.iso).sort((a, b) => a.fecha.localeCompare(b.fecha));
     if (!sem.length) h += `<div class="card">${empty('Aún no hay turnos', 'Los publicamos aquí cada semana.')}</div>`;
     const yo = cfg.nombre.trim().toLowerCase();
+    const norm = t => ' ' + String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ]+/g, ' ') + ' ';
+    const esMio = v => { const q = norm(yo).trim(); return !!q && norm(v).includes(' ' + q + ' '); };
     for (const s of sem) {
-      const mio = yo && Object.values(s.asignaciones).some(v => String(v).toLowerCase().includes(yo));
+      const asg = s.asignaciones || {}; const mio = Object.values(asg).some(esMio);
       h += `<div class="card ${mio ? 'hoy' : ''}"><h3>${fechaLarga(s.fecha)} ${mio ? '<span class="tag">Te toca</span>' : ''}</h3><div class="list" style="margin-top:6px">${D.turnos.roles.map(r => {
-        const v = s.asignaciones[r] || '—'; const m = yo && String(v).toLowerCase().includes(yo);
+        const v = asg[r] || '—'; const m = esMio(v);
         return `<div class="item" style="padding:9px 0"><div class="body"><span>${esc(r)}</span><b${m ? ' style="color:var(--accent)"' : ''}>${esc(v)}</b></div></div>`;
       }).join('')}</div></div>`;
     }
   } else if (sub === 'cumples') {
-    const lista = (D.cumpleanos || []).map(c => { let dd = (Date.UTC(n.y, c.mes - 1, c.dia) - Date.UTC(n.y, n.m - 1, n.d)) / 864e5; if (dd < 0) dd = (Date.UTC(n.y + 1, c.mes - 1, c.dia) - Date.UTC(n.y, n.m - 1, n.d)) / 864e5; return { ...c, dd }; }).sort((a, b) => a.dd - b.dd);
-    h += lista.length ? `<div class="card list">${lista.map(c => `<div class="item"><div class="when"><b>${c.dia}</b><small>${MESES[c.mes - 1].slice(0, 3)}</small></div><div class="body"><b>${esc(c.nombre)}</b><span>${c.dd === 0 ? '¡Hoy! 🎉' : c.dd === 1 ? 'Mañana' : 'En ' + c.dd + ' días'}</span></div></div>`).join('')}</div>`
+    const proximo = c => { const bis = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; const dia = (y) => (c.mes === 2 && c.dia === 29 && !bis(y)) ? 28 : c.dia;
+      let f = Date.UTC(n.y, c.mes - 1, dia(n.y)); const hoy = Date.UTC(n.y, n.m - 1, n.d); if (f < hoy) f = Date.UTC(n.y + 1, c.mes - 1, dia(n.y + 1)); return Math.round((f - hoy) / 864e5); };
+    const lista = (D.cumpleanos || []).map(c => ({ ...c, dd: proximo(c) })).sort((a, b) => a.dd - b.dd);
+    h += lista.length ? `<div class="card list">${lista.map(c => `<div class="item"><div class="when"><b>${c.dia}</b><small>${MESES[c.mes - 1].slice(0, 3)}</small></div><div class="body"><b>${esc(c.nombre)}</b><span>${c.dd === 0 ? '¡Hoy! 🎉' : cuando(c.dd)}</span></div></div>`).join('')}</div>`
       : `<div class="card">${empty('Sin cumpleaños cargados', 'Se agregan con permiso de cada persona.')}</div>`;
   }
   return { html: h + '</main>', after() { const i = $('#nom'); if (i) i.addEventListener('input', () => { cfg.nombre = i.value; saveCfg(); }); i?.addEventListener('change', () => render()); } };

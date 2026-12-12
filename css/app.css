@@ -211,3 +211,5 @@ body::before{transition:background .4s}
 .opt:first-child{border-top:0}
 .opt .ic{width:38px;height:38px;border-radius:11px;background:var(--soft);display:grid;place-items:center;font-weight:800;color:var(--accent);flex:none}
 .opt b{display:block;font-weight:700}.opt span:not(.ic){font-size:.8rem;color:var(--ink2)}
+
+.cuando{display:inline!important;color:var(--accent);font-weight:700}
