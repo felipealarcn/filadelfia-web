@@ -7,7 +7,7 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const uid = () => (crypto.randomUUID ? crypto.randomUUID().slice(0, 12) : Math.random().toString(36).slice(2, 12));
 
 // ---------- almacenamiento local ----------
 const ls = {
@@ -125,7 +125,7 @@ function vInicio() {
   const dark = cfg.tema === 'oscuro' || (cfg.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   let html = `<header class="topbar"><img src="img/${dark ? 'logo-blanco' : 'logo-azul'}.png" alt="Iglesia Bautista Filadelfia"><span>${DIAS[n.wd]} ${n.d} de ${MESES[n.m - 1]}</span></header>`;
   if (D.avisos.length) {
-    html += `<section class="slides" id="slides"><div class="track" id="track">${D.avisos.map(a => {
+    html += `<section class="slides" id="slides" role="region" aria-roledescription="carrusel" aria-label="Avisos"><div class="track" id="track">${D.avisos.map(a => {
       if (a.imagen) return `<article class="slide" data-color="${esc(a.color || '#0A1B30')}"><img src="${esc(a.imagen)}" alt="${esc(a.alt || a.titulo || 'Aviso')}"></article>`;
       const t = TONO[a.tono] || TONO.azul;
       return `<article class="slide txt ${esc(a.tono === 'azul' ? '' : a.tono)}" data-color="${t[0]}"><img class="lg" src="img/logo-${t[1] === 'azul' ? 'azul' : 'blanco'}.png" alt="Filadelfia">
@@ -158,7 +158,7 @@ function iniciarSlides() {
   }, { passive: true });
   ['pointerdown', 'touchstart', 'wheel'].forEach(ev => tr.addEventListener(ev, () => { ultimo = Date.now(); }, { passive: true }));
   window.addEventListener('scroll', setTop, { passive: true });
-  if (slides.length > 1) autoTimer = setInterval(() => { if (document.hidden || Date.now() - ultimo < 12000) return; ir((idx + 1) % slides.length); }, 6000);
+  if (slides.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) autoTimer = setInterval(() => { if (document.hidden || Date.now() - ultimo < 12000) return; ir((idx + 1) % slides.length); }, 6000);
 }
 
 function filaEvento(e) {
@@ -208,7 +208,7 @@ function vPredicas() {
   const ps = [...D.predicas].sort((a, b) => b.fecha.localeCompare(a.fecha));
   let h = head('Prédicas', '', 'Vuelve a ver los cultos y toma notas') + `<main>`;
   for (const p of ps) {
-    h += `<div class="card"><div class="video" data-yt="${esc(p.youtube)}"><button data-a="video:${esc(p.youtube)}" aria-label="Ver video" style="background-image:url(https://i.ytimg.com/vi/${esc(p.youtube)}/hqdefault.jpg)"><span>▶</span></button></div>
+    h += `<div class="card"><div class="video" data-yt="${esc(p.youtube)}"><button data-a="video:${esc(p.youtube)}" aria-label="Ver video" style="background-image:url(https://i.ytimg.com/vi/${encodeURIComponent(p.youtube)}/hqdefault.jpg)"><span>▶</span></button></div>
       <h3 style="margin-top:12px">${esc(p.titulo)}</h3><p class="muted">${fechaLarga(p.fecha)}${p.predicador ? ' · ' + esc(p.predicador) : ''}${p.pasaje ? ' · ' + esc(p.pasaje) : ''}</p>
       <div class="row"><button class="btn small primary" data-a="nota-de:${esc(p.id)}">Tomar notas</button><a class="btn small" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener">Abrir en YouTube</a></div></div>`;
   }
