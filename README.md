@@ -4,7 +4,7 @@ La app de la Iglesia Bautista Filadelfia de La Florida (San Pedro 352). Es una P
 
 ## Cómo cambiar el contenido
 Todo está en `data/contenido.json`. Se edita, se sube a GitHub y la app se actualiza sola.
-- `avisos`: lo primero que se ve en Inicio, a todo el ancho y cambiando cada 6 segundos. Cada aviso es una **imagen de 1080 × 1350 px (4:5)**, igual que las publicaciones de Instagram (`Redes/KIT-FILADELFIA/10-Anuncios/publicaciones`): `{ "id": "...", "imagen": "img/avisos/nombre.jpg", "alt": "texto que dice el aviso", "color": "#hex del borde superior de la imagen" }`. Guardar la imagen en `img/avisos/`. Dejar el logo arriba, el texto importante lejos de los bordes (unos 80 px libres en cada borde). También se acepta un aviso solo de texto: `{ "titulo", "acento", "texto", "tono": "azul|dorado|naranja|rojo" }`.
+- `avisos`: lo primero que se ve en Inicio, a todo el ancho y cambiando cada 6 segundos. Cada aviso es una **imagen de 1080 × 1350 px (4:5)** (si es de otro formato, se ve entera y el sobrante se rellena con la misma imagen difuminada), igual que las publicaciones de Instagram (`Redes/KIT-FILADELFIA/10-Anuncios/publicaciones`): `{ "id": "...", "imagen": "img/avisos/nombre.jpg", "alt": "texto que dice el aviso", "hasta": "2026-12-19" (opcional: el último día que se muestra) }`. Guardar la imagen en `img/avisos/`. Dejar el logo arriba, el texto importante lejos de los bordes (unos 80 px libres en cada borde). También se acepta un aviso solo de texto: `{ "titulo", "acento", "texto", "tono": "azul|dorado|naranja|rojo" }`.
 - `reuniones`: horarios semanales (`dia` 0 = domingo … 6 = sábado).
 - `eventos`: `{id, titulo, fecha "2026-12-20", hora "18:00", lugar, detalle, especial, area}`.
 - `turnos`: `roles` y `semanas` con `asignaciones`.

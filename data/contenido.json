@@ -28,16 +28,32 @@
   },
   "avisos": [
     {
+      "id": "velada-fe",
+      "imagen": "img/avisos/velada-fe.jpg",
+      "alt": "La Velada de la Fe, sábado 12 a las 17:00, 1ra Iglesia Bautista de San Bernardo, Av. San José 167",
+      "hasta": "2026-12-12"
+    },
+    {
+      "id": "taller-evangelismo",
+      "imagen": "img/avisos/taller-evangelismo.jpg",
+      "alt": "Taller de Evangelismo y Misiones con el misionero Max Brito de Jesús. Lunes 14 y martes 15 de diciembre, 21:00, por Zoom. Obligatorio para los participantes de la Avanzada Chiloé 2027",
+      "hasta": "2026-12-15"
+    },
+    {
+      "id": "avanzada-misionera",
+      "imagen": "img/avisos/avanzada-misionera.jpg",
+      "alt": "Avanzada Misionera 2027. Sábado 19 de diciembre desde las 15:00, en apoyo a Misión Bautista Genezaret, La Pintana. Todos están convocados",
+      "hasta": "2026-12-19"
+    },
+    {
       "id": "culto-domingo",
       "imagen": "img/avisos/culto-domingo.jpg",
-      "alt": "Este domingo, culto de adoración 12:00 hrs. San Pedro 352, La Florida",
-      "color": "#020f2e"
+      "alt": "Este domingo, culto de adoración 12:00 hrs. San Pedro 352, La Florida"
     },
     {
       "id": "jovenes-sabado",
       "imagen": "img/avisos/jovenes-sabado.jpg",
-      "alt": "Unión de Jóvenes, sábado 17:00 hrs. San Pedro 352, La Florida",
-      "color": "#73532b"
+      "alt": "Unión de Jóvenes, sábado 17:00 hrs. San Pedro 352, La Florida"
     }
   ],
   "reuniones": [
@@ -93,7 +109,36 @@
       "area": "jovenes"
     }
   ],
-  "eventos": [],
+  "eventos": [
+    {
+      "id": "taller-14",
+      "titulo": "Taller de Evangelismo y Misiones",
+      "fecha": "2026-12-14",
+      "hora": "21:00",
+      "lugar": "Por Zoom",
+      "detalle": "Con el misionero Max Brito de Jesús. Obligatorio para los participantes de la Avanzada Chiloé 2027.",
+      "area": "iglesia"
+    },
+    {
+      "id": "taller-15",
+      "titulo": "Taller de Evangelismo y Misiones",
+      "fecha": "2026-12-15",
+      "hora": "21:00",
+      "lugar": "Por Zoom",
+      "detalle": "Con el misionero Max Brito de Jesús. Obligatorio para los participantes de la Avanzada Chiloé 2027.",
+      "area": "iglesia"
+    },
+    {
+      "id": "avanzada-19",
+      "titulo": "Avanzada Misionera 2027",
+      "fecha": "2026-12-19",
+      "hora": "15:00",
+      "lugar": "Misión Bautista Genezaret, La Pintana",
+      "detalle": "Todos están convocados. Para poner en práctica lo que haremos en Chiloé.",
+      "especial": true,
+      "area": "iglesia"
+    }
+  ],
   "turnos": {
     "roles": [
       "Recepción",

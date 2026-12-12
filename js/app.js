@@ -121,17 +121,18 @@ function vInicio() {
   const guardado = ls.get('versos', []).some(x => x.ref === v.ref);
   const hoy = reunionesDe(n.wd);
   const ev = eventosFuturos().slice(0, 2);
+  const avisos = D.avisos.filter(a => !a.hasta || a.hasta >= n.iso);
   const TONO = { azul: ['#2260ad', 'blanco'], dorado: ['#f3cc7a', 'azul'], naranja: ['#f5a553', 'blanco'], rojo: ['#e8585a', 'blanco'] };
   const dark = cfg.tema === 'oscuro' || (cfg.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   let html = `<header class="topbar"><img src="img/${dark ? 'logo-blanco' : 'logo-azul'}.png" alt="Iglesia Bautista Filadelfia"><span>${DIAS[n.wd]} ${n.d} de ${MESES[n.m - 1]}</span></header>`;
-  if (D.avisos.length) {
-    html += `<section class="slides" id="slides" role="region" aria-roledescription="carrusel" aria-label="Avisos"><div class="track" id="track">${D.avisos.map(a => {
-      if (a.imagen) return `<article class="slide" data-color="${esc(a.color || '#0A1B30')}"><img src="${esc(a.imagen)}" alt="${esc(a.alt || a.titulo || 'Aviso')}"></article>`;
+  if (avisos.length) {
+    html += `<section class="slides" id="slides" role="region" aria-roledescription="carrusel" aria-label="Avisos"><div class="track" id="track">${avisos.map(a => {
+      if (a.imagen) return `<article class="slide"><img class="bgi" src="${esc(a.imagen)}" alt="" aria-hidden="true"><img class="fgi" src="${esc(a.imagen)}" alt="${esc(a.alt || a.titulo || 'Aviso')}"></article>`;
       const t = TONO[a.tono] || TONO.azul;
       return `<article class="slide txt ${esc(a.tono === 'azul' ? '' : a.tono)}" data-color="${t[0]}"><img class="lg" src="img/logo-${t[1] === 'azul' ? 'azul' : 'blanco'}.png" alt="Filadelfia">
         <div class="tit">${esc(a.titulo)}</div>${a.acento ? `<div class="ace">${esc(a.acento)}</div>` : ''}${a.texto ? `<div class="txt">${esc(a.texto)}</div>` : ''}</article>`;
     }).join('')}</div>
-      ${D.avisos.length > 1 ? `<div class="dots" id="dots">${D.avisos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}<div class="more" aria-hidden="true">⌄</div></section>`;
+      ${avisos.length > 1 ? `<div class="dots" id="dots">${avisos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}<div class="more" aria-hidden="true">⌄</div></section>`;
   }
   html += `${demoBadge()}<main style="padding-top:16px">`;
   if (enVivo()) html += `<a class="vivo" href="${esc(D.iglesia.redes.youtube_vivo)}" target="_blank" rel="noopener"><span class="pulso"></span><div><b>Estamos en vivo</b><span>Únete a la reunión de adoración por YouTube</span></div></a>`;

@@ -1,35 +1,6 @@
 {
   "_nota": "DATOS DE EJEMPLO, SOLO PARA VER CÓMO SE VE. Se cargan con ?demo en la dirección. No son reales.",
-  "avisos": [
-    {
-      "id": "d1",
-      "titulo": "Retiro de jóvenes",
-      "acento": "ejemplo",
-      "texto": "Texto de ejemplo para ver cómo se ve un aviso largo en la pantalla de inicio.",
-      "tono": "naranja"
-    }
-  ],
-  "eventos": [
-    {
-      "id": "e1",
-      "titulo": "Evento de ejemplo",
-      "fecha": "2026-12-20",
-      "hora": "18:00",
-      "lugar": "San Pedro 352",
-      "detalle": "Evento ficticio.",
-      "especial": true,
-      "area": "iglesia"
-    },
-    {
-      "id": "e2",
-      "titulo": "Salida de jóvenes (ejemplo)",
-      "fecha": "2026-12-26",
-      "hora": "15:00",
-      "lugar": "Por definir",
-      "detalle": "Ficticio.",
-      "area": "jovenes"
-    }
-  ],
+  "avisos": [],
   "turnos": {
     "roles": [
       "Recepción",

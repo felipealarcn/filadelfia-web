@@ -194,3 +194,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .slides .more{position:absolute;left:0;right:0;display:none;line-height:1;opacity:.8;animation:rebote 1.8s infinite;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 @keyframes rebote{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
 body::before{transition:background .4s}
+
+/* Imagen entera, sin cortes: si el formato no coincide, el sobrante se rellena con la misma imagen difuminada */
+.slide .bgi{position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);object-fit:cover;filter:blur(28px) brightness(.9);transform:scale(1.05)}
+.slide .fgi{position:relative;object-fit:contain}
