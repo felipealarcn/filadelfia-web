@@ -439,7 +439,7 @@ function vVisita() {
 
 // --- Alabanza ---
 // Es otra app, con su propia instalación: aquí solo va el enlace.
-const APP_ALABANZA = 'https://felipealarcn.github.io/cancionero-filadelfia/';
+const APP_ALABANZA = 'https://iglesia-filadelfia.github.io/cancionero-filadelfia/';
 function vAlabanza() {
   const a = D.alabanza; const n = cl();
   let h = head('Ministerio de', 'Alabanza', 'Ensayos y lista del domingo', '#/inicio') + demoBadge() + `<main>`;
