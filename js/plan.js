@@ -18,3 +18,14 @@ export const PLANES = [
 export function capitulos(plan) {
   return plan.libros.flatMap(([n, cod, total]) => Array.from({ length: total }, (_, i) => ({ ref: `${n === 'Salmos' ? 'Salmo' : n} ${i + 1}`, url: `https://www.bible.com/es/bible/149/${cod}.${i + 1}.RVR1960` })));
 }
+
+// Enlaza una cita («Lucas 14:28-30», «Esdras 4:24 y Zacarías 4:9-10») con la Biblia de YouVersion en RVR1960.
+const LIBROS = 'Génesis GEN,Éxodo EXO,Levítico LEV,Números NUM,Deuteronomio DEU,Josué JOS,Jueces JDG,Rut RUT,1 Samuel 1SA,2 Samuel 2SA,1 Reyes 1KI,2 Reyes 2KI,1 Crónicas 1CH,2 Crónicas 2CH,Esdras EZR,Nehemías NEH,Ester EST,Job JOB,Salmo PSA,Salmos PSA,Proverbios PRO,Eclesiastés ECC,Cantares SNG,Isaías ISA,Jeremías JER,Lamentaciones LAM,Ezequiel EZK,Daniel DAN,Oseas HOS,Joel JOL,Amós AMO,Abdías OBA,Jonás JON,Miqueas MIC,Nahúm NAM,Habacuc HAB,Sofonías ZEP,Hageo HAG,Zacarías ZEC,Malaquías MAL'.split(',').map(x => [x.slice(0, -4), x.slice(-3)]);
+const llano = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+const CODIGO = new Map([...LIBROS, ...NT].map(([n, c]) => [llano(n), c]));
+export function citas(texto) {
+  return String(texto || '').split(/\s+y\s+|;\s*/).map(t => {
+    const m = t.trim().match(/^(.+?)\s+(\d+)(?::(\d+(?:-\d+)?))?$/), cod = m && CODIGO.get(llano(m[1]));
+    return { ref: t.trim(), url: cod ? `https://www.bible.com/es/bible/149/${cod}.${m[2]}${m[3] ? '.' + m[3] : ''}.RVR1960` : '', cap: cod ? `https://www.bible.com/es/bible/149/${cod}.${m[2]}.RVR1960` : '' };
+  });
+}

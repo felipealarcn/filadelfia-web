@@ -1,4 +1,4 @@
-const VERSION = 'fil-v21';
+const VERSION = 'fil-v22';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/plan.js', 'js/imagen.js', 'manifest.webmanifest', 'data/contenido.json',
   'img/logo-blanco.png', 'img/logo-azul.png', 'img/icon-192.png', 'img/portada.jpg', 'img/com/jovenes-blanco.png', 'img/com/alabanza-blanco.png',
   'fonts/Montserrat-Medium.woff2', 'fonts/Montserrat-SemiBold.woff2', 'fonts/InstrumentSerif-Italic.woff2', 'fonts/InstrumentSerif-Regular.woff2',
@@ -18,7 +18,12 @@ const guardar = (req, r) => { const c = r.clone(); return caches.open(VERSION).t
 async function redPrimero(e) {
   const req = e.request, c = await caches.open(VERSION);
   const guardada = async () => await c.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' ? c.match('index.html') : undefined);
-  const red = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) e.waitUntil(guardar(req, r)); return r; });
+  const red = fetch(req, { cache: 'no-cache' }).then(async r => {
+    // un JSON mal escrito no reemplaza la copia buena
+    if (r.ok && new URL(req.url).pathname.endsWith('.json')) { try { await r.clone().json(); } catch { return new Response('', { status: 502 }); } }
+    if (r.ok) e.waitUntil(guardar(req, r));
+    return r;
+  });
   const r = await Promise.race([red.catch(() => null), new Promise(ok => setTimeout(ok, 3000, null))]);
   if (r?.ok) return r;
   return await guardada() || r || red;

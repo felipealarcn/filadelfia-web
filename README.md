@@ -6,14 +6,17 @@ La app de la Iglesia Bautista Filadelfia de La Florida (San Pedro 352). Es una P
 Todo está en `data/contenido.json`. Se edita, se sube a GitHub y la app se actualiza sola.
 - `avisos`: lo primero que se ve en Inicio, a todo el ancho y cambiando cada 6 segundos. Cada aviso es una **imagen de 1080 × 1350 px (4:5)** (si es de otro formato, se ve entera y el sobrante se rellena con la misma imagen difuminada), igual que las publicaciones de Instagram (`Redes/KIT-FILADELFIA/10-Anuncios/publicaciones`): `{ "id": "...", "imagen": "img/avisos/nombre.jpg", "alt": "texto que dice el aviso", "hasta": "2026-12-19" (opcional: el último día que se muestra) }`. Guardar la imagen en `img/avisos/`. Dejar el logo arriba, el texto importante lejos de los bordes (unos 80 px libres en cada borde). También se acepta un aviso solo de texto: `{ "titulo", "acento", "texto", "tono": "azul|dorado|naranja|rojo" }`.
 - `reuniones`: horarios semanales (`dia` 0 = domingo … 6 = sábado).
-- `cambios`: cambios de una fecha puntual (feriados, Navidad): `{fecha "2026-12-24", reunion: "oracion-jue" (o "*" para todas), suspendida: true}` o con `hora` nueva; `nota` opcional. Se ven en Inicio y en Horarios, y la portada deja de anunciar lo suspendido.
-- `eventos`: `{id, titulo, fecha "2026-12-20", hora "18:00", lugar, detalle, especial, area}`.
+- `cambios`: cambios de una fecha puntual (feriados, Navidad): `{ "fecha": "2026-12-24", "reunion": "oracion-jue", "suspendida": true, "nota": "Nochebuena" }`. En `reunion` va el `id` de la reunión, o `"*"` para todas las de ese día. Para mover la hora: `"hora": "19:00"` en vez de `suspendida`. `nota` es opcional. Se ven en Inicio y en Horarios, y la portada deja de anunciar lo suspendido.
+- `eventos`: `{ "id": "...", "titulo": "...", "fecha": "2026-12-20", "hora": "18:00", "lugar": "...", "detalle": "...", "area": "jovenes" }`.
 - `turnos`: `roles` y `semanas` con `asignaciones`.
 - `cumpleanos`: `{nombre, dia, mes}`. Pedir permiso a cada persona antes de publicarlo.
-- `predicas`: `{id, fecha, titulo, predicador, pasaje, youtube}` (id del video).
-- `muro`: peticiones aprobadas por el equipo de oración.
-- `alabanza.domingo.canciones` y `jovenes` (devocional, pregunta).
+- `predicas`: `{id, fecha, titulo, predicador, pasaje, youtube}` (id o enlace del video).
+- `muro`: peticiones aprobadas por el equipo de oración: `{id, fecha, texto, autor}`.
+- `versiculos`: los del día, `{ref, texto}`. `comisiones`: `{nombre, detalle, color}`.
+- `alabanza`: `ensayos` y `domingo` (`fecha` y `canciones`; la lista se oculta cuando pasa la fecha). `jovenes`: `devocional` (con `lecturas`: `{ref, para}`; las citas se enlazan solas a la Biblia) y `pregunta`.
 - `iglesia.whatsapp`, `correo` y `ofrendas`: vacíos a propósito. Al completarlos aparecen los botones.
+
+**Después de editar, abrir la app con `?revisar`**: Inicio dice si algo quedó mal escrito (una fecha, una hora, un `id` que no existe). Lo que está mal se salta y el resto de la app sigue funcionando. Las fechas van como `2026-12-24` y las horas como `18:00`.
 
 `?demo` en la dirección carga datos de ejemplo (`data/demo.json`) para ver cómo queda.
 
