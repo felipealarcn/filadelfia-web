@@ -6,6 +6,7 @@ La app de la Iglesia Bautista Filadelfia de La Florida (San Pedro 352). Es una P
 Todo está en `data/contenido.json`. Se edita, se sube a GitHub y la app se actualiza sola.
 - `avisos`: lo primero que se ve en Inicio, a todo el ancho y cambiando cada 6 segundos. Cada aviso es una **imagen de 1080 × 1350 px (4:5)** (si es de otro formato, se ve entera y el sobrante se rellena con la misma imagen difuminada), igual que las publicaciones de Instagram (`Redes/KIT-FILADELFIA/10-Anuncios/publicaciones`): `{ "id": "...", "imagen": "img/avisos/nombre.jpg", "alt": "texto que dice el aviso", "hasta": "2026-12-19" (opcional: el último día que se muestra) }`. Guardar la imagen en `img/avisos/`. Dejar el logo arriba, el texto importante lejos de los bordes (unos 80 px libres en cada borde). También se acepta un aviso solo de texto: `{ "titulo", "acento", "texto", "tono": "azul|dorado|naranja|rojo" }`.
 - `reuniones`: horarios semanales (`dia` 0 = domingo … 6 = sábado).
+- `cambios`: cambios de una fecha puntual (feriados, Navidad): `{fecha "2026-12-24", reunion: "oracion-jue" (o "*" para todas), suspendida: true}` o con `hora` nueva; `nota` opcional. Se ven en Inicio y en Horarios, y la portada deja de anunciar lo suspendido.
 - `eventos`: `{id, titulo, fecha "2026-12-20", hora "18:00", lugar, detalle, especial, area}`.
 - `turnos`: `roles` y `semanas` con `asignaciones`.
 - `cumpleanos`: `{nombre, dia, mes}`. Pedir permiso a cada persona antes de publicarlo.
@@ -17,11 +18,17 @@ Todo está en `data/contenido.json`. Se edita, se sube a GitHub y la app se actu
 `?demo` en la dirección carga datos de ejemplo (`data/demo.json`) para ver cómo queda.
 
 ## Qué NO hace (sin servidor)
-- Notas, peticiones y versículos guardados quedan solo en el teléfono de cada persona.
+- Notas, peticiones, lecturas y versículos guardados quedan solo en el teléfono de cada persona. En Más > Ajustes se puede guardar y recuperar una copia.
 - El muro de oración es moderado: las peticiones llegan por WhatsApp o compartir; el equipo las publica en `muro`.
 - Sin notificaciones push (en iPhone exigen instalar la app y un servidor).
 
 ## Probar en el computador
-`python3 -m http.server 8765` y abrir http://localhost:8765/?demo
+`python3 -m http.server 8791` y abrir http://localhost:8791/?demo
 
 Versículos: Reina-Valera 1960. Marca y tipografías del kit de la iglesia.
+
+## Al publicar
+Subir el número de `VERSION` en `sw.js` y agregar ahí los archivos nuevos del armazón. Si no hay avisos vigentes, Inicio muestra la portada del próximo domingo por sí sola.
+
+## Aspecto
+El de los afiches: crema plano, Bricolage condensada en mayúsculas con una palabra en Instrument Serif cursiva, horas grandes en dos columnas. Sin sombras ni difuminados. `img/portada.jpg` es la foto de la congregación usada en el afiche de la Avanzada.

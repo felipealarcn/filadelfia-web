@@ -26,32 +26,7 @@
       "correo": ""
     }
   },
-  "avisos": [
-    {
-      "id": "velada-fe",
-      "imagen": "img/avisos/velada-fe.jpg",
-      "alt": "La Velada de la Fe, sábado 12 a las 17:00, 1ra Iglesia Bautista de San Bernardo, Av. San José 167",
-      "hasta": "2026-12-12"
-    },
-    {
-      "id": "culto-domingo-13dic",
-      "imagen": "img/avisos/culto-domingo-13dic.jpg",
-      "alt": "Este domingo los esperamos. Culto de adoración, 13 de diciembre, 12:00 hrs. San Pedro 352, La Florida",
-      "hasta": "2026-12-13"
-    },
-    {
-      "id": "taller-evangelismo",
-      "imagen": "img/avisos/taller-evangelismo.jpg",
-      "alt": "Taller de Evangelismo y Misiones con el misionero Max Brito de Jesús. Lunes 14 y martes 15 de diciembre, 21:00, por Zoom. Obligatorio para los participantes de la Avanzada Chiloé 2027",
-      "hasta": "2026-12-15"
-    },
-    {
-      "id": "avanzada-misionera",
-      "imagen": "img/avisos/avanzada-misionera.jpg",
-      "alt": "Avanzada Misionera 2027. Sábado 19 de diciembre desde las 15:00, en apoyo a Misión Bautista Genezaret, La Pintana. Todos están convocados",
-      "hasta": "2026-12-19"
-    }
-  ],
+  "avisos": [],
   "reuniones": [
     {
       "id": "oracion-dom",
@@ -105,36 +80,8 @@
       "area": "jovenes"
     }
   ],
-  "eventos": [
-    {
-      "id": "taller-14",
-      "titulo": "Taller de Evangelismo y Misiones",
-      "fecha": "2026-12-14",
-      "hora": "21:00",
-      "lugar": "Por Zoom",
-      "detalle": "Con el misionero Max Brito de Jesús. Obligatorio para los participantes de la Avanzada Chiloé 2027.",
-      "area": "iglesia"
-    },
-    {
-      "id": "taller-15",
-      "titulo": "Taller de Evangelismo y Misiones",
-      "fecha": "2026-12-15",
-      "hora": "21:00",
-      "lugar": "Por Zoom",
-      "detalle": "Con el misionero Max Brito de Jesús. Obligatorio para los participantes de la Avanzada Chiloé 2027.",
-      "area": "iglesia"
-    },
-    {
-      "id": "avanzada-19",
-      "titulo": "Avanzada Misionera 2027",
-      "fecha": "2026-12-19",
-      "hora": "15:00",
-      "lugar": "Misión Bautista Genezaret, La Pintana",
-      "detalle": "Todos están convocados. Para poner en práctica lo que haremos en Chiloé.",
-      "especial": true,
-      "area": "iglesia"
-    }
-  ],
+  "cambios": [],
+  "eventos": [],
   "turnos": {
     "roles": [
       "Recepción",
@@ -148,20 +95,68 @@
   "cumpleanos": [],
   "predicas": [
     {
+      "id": "culto-2026-12-20",
+      "fecha": "2026-12-20",
+      "titulo": "Culto de Navidad",
+      "predicador": "",
+      "pasaje": "",
+      "youtube": "Izerq-PvrOU"
+    },
+    {
+      "id": "culto-2026-12-13",
+      "fecha": "2026-12-13",
+      "titulo": "Culto 13 de diciembre",
+      "predicador": "",
+      "pasaje": "",
+      "youtube": "cw4Y0WsLSRo"
+    },
+    {
       "id": "culto-2026-12-06",
       "fecha": "2026-12-06",
-      "titulo": "Culto 6 de diciembre 2026",
+      "titulo": "Culto 6 de diciembre",
       "predicador": "",
       "pasaje": "",
       "youtube": "J3fwoyTP7Is"
     },
     {
+      "id": "culto-2026-11-22",
+      "fecha": "2026-11-22",
+      "titulo": "Culto 22 de noviembre",
+      "predicador": "",
+      "pasaje": "",
+      "youtube": "L_w2B9Tgm08"
+    },
+    {
+      "id": "culto-2026-11-15",
+      "fecha": "2026-11-15",
+      "titulo": "Culto 15 de noviembre",
+      "predicador": "",
+      "pasaje": "",
+      "youtube": "0NEMNgNZmhI"
+    },
+    {
       "id": "culto-2026-11-08",
       "fecha": "2026-11-08",
-      "titulo": "38° Aniversario",
+      "titulo": "38.º aniversario",
       "predicador": "",
       "pasaje": "",
       "youtube": "KmOEnnax1dI"
+    },
+    {
+      "id": "culto-2026-11-01",
+      "fecha": "2026-11-01",
+      "titulo": "Culto 1 de noviembre",
+      "predicador": "",
+      "pasaje": "",
+      "youtube": "CgSOoqw7xKU"
+    },
+    {
+      "id": "culto-2026-10-25",
+      "fecha": "2026-10-25",
+      "titulo": "Culto 25 de octubre",
+      "predicador": "",
+      "pasaje": "",
+      "youtube": "_ku9Ie_mMc4"
     }
   ],
   "jovenes": {

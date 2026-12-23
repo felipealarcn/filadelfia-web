@@ -1,29 +1,37 @@
-const VERSION = 'fil-v19';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'manifest.webmanifest',
-  'img/logo-blanco.png', 'img/logo-azul.png', 'img/cruz-blanca.png', 'img/cruz-azul.png', 'img/icon-192.png', 'img/qr.png', 'img/avisos/culto-domingo-13dic.jpg', 'img/avisos/taller-evangelismo.jpg', 'img/avisos/avanzada-misionera.jpg', 'img/avisos/velada-fe.jpg',
-  'fonts/Montserrat-Light.woff2', 'fonts/Montserrat-Medium.woff2', 'fonts/Montserrat-SemiBold.woff2', 'fonts/Montserrat-ExtraBold.woff2',
-  'fonts/InstrumentSerif-Italic.woff2', 'fonts/InstrumentSerif-Regular.woff2', 'data/contenido.json'];
+const VERSION = 'fil-v20';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/plan.js', 'js/imagen.js', 'manifest.webmanifest', 'data/contenido.json',
+  'img/logo-blanco.png', 'img/logo-azul.png', 'img/icon-192.png', 'img/portada.jpg', 'img/com/jovenes-blanco.png', 'img/com/alabanza-blanco.png',
+  'fonts/Montserrat-Medium.woff2', 'fonts/Montserrat-SemiBold.woff2', 'fonts/InstrumentSerif-Italic.woff2', 'fonts/InstrumentSerif-Regular.woff2',
+  'fonts/Bricolage-Condensada.woff2', 'fonts/Bricolage-SemiBold.woff2'];
 
+// Si algo del armazón no baja bien, la versión nueva no se instala y sigue la anterior completa.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => fetch(new Request(u, { cache: 'reload' })).then(r => c.put(u, r))))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 // Otras apps comparten esta dirección: solo se borra lo propio y no se guarda nada de ellas.
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k.startsWith('fil-v')).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+const guardar = (req, r) => { const c = r.clone(); return caches.open(VERSION).then(x => x.put(req, c)).catch(() => { }); };
+
+// Datos y código: red primero para ver los cambios. Con red lenta (3 s), caída o con error, se usa lo guardado.
+async function redPrimero(e) {
+  const req = e.request, c = await caches.open(VERSION);
+  const guardada = async () => await c.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' ? c.match('index.html') : undefined);
+  const red = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) e.waitUntil(guardar(req, r)); return r; });
+  const r = await Promise.race([red.catch(() => null), new Promise(ok => setTimeout(ok, 3000, null))]);
+  if (r?.ok) return r;
+  return await guardada() || r || red;
+}
+// Imágenes y tipografías: lo guardado al instante y se actualiza por detrás.
+async function guardadoPrimero(e) {
+  const r = await (await caches.open(VERSION)).match(e.request);
+  const red = fetch(e.request).then(n => { if (n.ok) e.waitUntil(guardar(e.request, n)); return n; });
+  if (r) { e.waitUntil(red.catch(() => { })); return r; }
+  return red;
+}
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  const url = new URL(req.url);
-  // datos y código: red primero (para ver cambios), caché si no hay internet
-  if (url.pathname.endsWith('.json') || url.pathname.endsWith('.js') || url.pathname.endsWith('.css') || req.mode === 'navigate') {
-    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); return r; })
-      .catch(() => caches.match(req).then(r => r || caches.match('index.html'))));
-    return;
-  }
-  // imágenes y fuentes: del caché al instante y se actualizan por detrás (así un aviso reemplazado se ve en la siguiente visita)
-  e.respondWith(caches.match(req).then(r => {
-    const red = fetch(req).then(n => { if (n.ok) { const c = n.clone(); caches.open(VERSION).then(x => x.put(req, c)); } return n; }).catch(() => r);
-    return r || red;
-  }));
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  e.respondWith(e.request.mode === 'navigate' || /\.(json|js|css)$/.test(u.pathname) ? redPrimero(e) : guardadoPrimero(e));
 });
