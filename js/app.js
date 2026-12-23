@@ -167,7 +167,7 @@ const wa = txt => D.iglesia.whatsapp ? `https://wa.me/${D.iglesia.whatsapp.repla
 function filaReunion(r, lugar) {
   const col = AREA_COLOR[r.area] || AREA_COLOR.iglesia;
   return `<div class="item reunion${r.suspendida ? ' susp' : ''}" style="--c:${col}"><div class="when"><b>${r.hora}</b></div>
-    <div class="body"><b>${esc(r.nombre)}</b>${r.online || lugar === true ? `<span>${esc(r.online || D.iglesia.direccion)}</span>` : ''}${r.nota ? `<span class="nota">${esc(r.nota)}</span>` : ''}</div></div>`;
+    <div class="body"><b>${esc(r.nombre)}</b>${r.online || lugar === true ? `<span>${esc(r.online || D.iglesia.direccion)}</span>` : ''}${r.nota ? `<span class="nota">${esc((r.suspendida && !/no habr|suspend/i.test(r.nota) ? 'Suspendida · ' : '') + r.nota)}</span>` : ''}</div></div>`;
 }
 // La semana en una tira: hoy y los seis días que siguen
 let diaSel = null;
@@ -176,7 +176,7 @@ function semana() {
   if (!dias.includes(diaSel)) diaSel = hoy;
   const cosas = iso => [...reunionesEn(iso), ...(D.eventos || []).filter(e => e.fecha === iso)];
   const rs = reunionesEn(diaSel), ev = (D.eventos || []).filter(e => e.fecha === diaSel);
-  return `${titulo('Esta semana', '#/horarios', 'Ver horarios')}<div class="card semana"><div class="dias" role="group" aria-label="Elegir día">${dias.map(d => { const x = parseISO(d); return `<button data-a="dia:${d}" aria-pressed="${d === diaSel}" aria-label="${d === hoy ? 'Hoy' : DIAS_CORTO[x.wd]} ${x.d}, ${fechaLarga(d)}"><small>${d === hoy ? 'Hoy' : DIAS_CORTO[x.wd]}</small><b>${x.d}</b><i class="${cosas(d).length ? 'si' : ''}"></i></button>`; }).join('')}</div>
+  return `${titulo('Esta semana', '#/horarios', 'Ver horarios')}<div class="card semana"><div class="dias" role="group" aria-label="Elegir día">${dias.map(d => { const x = parseISO(d); return `<button data-a="dia:${d}" aria-pressed="${d === diaSel}" aria-label="${d === hoy ? 'Hoy' : DIAS_CORTO[x.wd]} ${x.d}, ${fechaLarga(d)}"><small>${d === hoy ? 'Hoy' : DIAS_CORTO[x.wd]}</small> <b>${x.d}</b><i class="${cosas(d).length ? 'si' : ''}"></i></button>`; }).join('')}</div>
     <div class="list">${rs.map(filaReunion).join('')}${ev.map(filaEvento).join('')}${!rs.length && !ev.length ? `<p class="libre">Sin reuniones este ${DIAS[parseISO(diaSel).wd].toLowerCase()}.</p>` : ''}</div></div>`;
 }
 function domingo(conFoto) {
@@ -191,7 +191,8 @@ function tarjetaPredica(p, grande) {
   const mini = `https://i.ytimg.com/vi/${encodeURIComponent(p.youtube)}/hqdefault.jpg`, tiene = ls.get('notas', []).some(n => n.predica === p.id);
   const notas = `<a class="btn small" href="#/espacio/nota/de-${esc(p.id)}">${tiene ? 'Mis notas' : 'Tomar notas'}</a>`;
   if (grande) return `<div class="card predica"><div class="video"><button data-a="video:${esc(p.youtube)}" aria-label="Ver ${esc(p.titulo)}" style="background-image:url(${mini})"><span>${ic('play')}</span></button></div><h3 aria-level="2">${esc(p.titulo)}</h3><p class="muted">${esc(sub)}</p><div class="row">${notas}<a class="btn small" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener">Abrir en YouTube</a></div></div>`;
-  return `<div class="item mini"><a class="thumb" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener" aria-label="Ver ${esc(p.titulo)} en YouTube" style="background-image:url(${mini.replace('hqdefault', 'mqdefault')})">${ic('play')}</a><div class="body"><b>${esc(p.titulo)}</b><span>${esc(sub)}</span><a class="mas" href="#/espacio/nota/de-${esc(p.id)}">${tiene ? 'Mis notas' : 'Tomar notas'}</a></div></div>`;
+  const quien = [p.predicador, p.pasaje].filter(Boolean).join(' · ');
+  return `<div class="item mini evento"><div class="when"><b>${x.d}</b><small>${MESES[x.m - 1].slice(0, 3)}</small></div><div class="body"><a class="ver" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener">${esc(p.titulo)}</a>${quien ? `<span>${esc(quien)}</span>` : ''}<a class="mas" href="#/espacio/nota/de-${esc(p.id)}">${tiene ? 'Mis notas' : 'Tomar notas'}</a></div><a class="redondo" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener" aria-label="Ver ${esc(p.titulo)} en YouTube">${ic('play')}</a></div>`;
 }
 const predicas = () => D.predicas.filter(p => p.youtube).sort((a, b) => b.fecha.localeCompare(a.fecha));
 
@@ -219,14 +220,14 @@ function vInicio() {
   html += semana();
   html += `<section class="verso dia" aria-label="Versículo del día"><h2 class="lbl">Versículo del día</h2><blockquote>${esc(v.texto)}</blockquote><cite>${esc(v.ref)}</cite>
     <div class="row"><button class="btn small" data-a="guardar-verso" aria-pressed="${guardado}">${ic(guardado ? 'check' : 'marcador')}${guardado ? 'Guardado' : 'Guardar'}</button><button class="btn small" data-a="compartir-verso">${ic('compartir')}Enviar</button><button class="btn small" data-a="imagen:dia">${ic('imagen')}Imagen</button></div></section>`;
+  html += titulo('Tu lugar') + `<div class="grid2">
+    <a class="tile jov" href="#/jovenes"><img src="img/com/jovenes-blanco.png" alt="Filadelfia, Unión de Jóvenes" loading="lazy"><b>Jóvenes</b><small>Sábados 17:00</small></a>
+    <a class="tile ala" href="#/alabanza"><img src="img/com/alabanza-blanco.png" alt="Filadelfia, Ministerio de Alabanza" loading="lazy"><b>Alabanza</b><small>Ensayos y canciones</small></a></div>`;
   if (ev.length) html += titulo('Próximos eventos', '#/horarios/eventos', 'Ver todos') + `<div class="card list">${ev.map(filaEvento).join('')}</div>`;
   const p = predicas()[0];
   if (p) html += titulo('Último culto', '#/predicas', 'Ver más') + tarjetaPredica(p, true);
   html += tarjetaPlan();
-  html += titulo('Tu lugar') + `<div class="grid2">
-    <a class="tile jov" href="#/jovenes"><img src="img/com/jovenes-blanco.png" alt="Filadelfia, Unión de Jóvenes" loading="lazy"><b>Jóvenes</b><small>Sábados 17:00</small></a>
-    <a class="tile ala" href="#/alabanza"><img src="img/com/alabanza-blanco.png" alt="Filadelfia, Ministerio de Alabanza" loading="lazy"><b>Alabanza</b><small>Ensayos y canciones</small></a></div>
-    <div class="card links">${link('orar', 'Muro de oración', 'Pide oración y ora por otros', '#/muro')}${link('mano', '¿Primera vez?', 'Lo que necesitas para visitarnos', '#/visita')}${(D.turnos.semanas || []).some(s => s.fecha >= n.iso) ? link('turnos', 'Turnos', 'Revisa cuándo te toca servir', '#/horarios/turnos') : ''}</div></main>`;
+  html += `<div class="card links">${link('orar', 'Muro de oración', 'Pide oración y ora por otros', '#/muro')}${link('mano', '¿Primera vez?', 'Lo que necesitas para visitarnos', '#/visita')}${(D.turnos.semanas || []).some(s => s.fecha >= n.iso) ? link('turnos', 'Turnos', 'Revisa cuándo te toca servir', '#/horarios/turnos') : ''}</div></main>`;
   return { html, after: iniciarSlides };
 }
 let autoTimer = null, quitarResize = null, pausado = false;
@@ -275,10 +276,10 @@ function vHorarios(sub) {
   const n = cl();
   if (!sub) {
     const cambios = (D.cambios || []).filter(c => c.fecha >= n.iso).sort((a, b) => a.fecha.localeCompare(b.fecha));
-    if (cambios.length) h += `<div class="card cambio"><h2>Cambios de estos días</h2><div class="list">${cambios.map(c => { const r = D.reuniones.find(x => x.id === c.reunion); return `<div class="item"><div class="body"><b>${fechaLarga(c.fecha)}${r ? ' · ' + esc(r.nombre) : ''}</b><span>${esc(c.nota || (c.suspendida ? 'No habrá reunión este día' : 'Nuevo horario: ' + c.hora))}</span></div></div>`; }).join('')}</div></div>`;
+    if (cambios.length) h += `<div class="card cambio"><h2>Cambios de estos días</h2><div class="list">${cambios.map(c => { const r = D.reuniones.find(x => x.id === c.reunion); return `<div class="item"><div class="body"><b>${fechaLarga(c.fecha)}${r ? ' · ' + esc(r.nombre) : ''}</b><span>${esc([c.suspendida ? 'No habrá reunión' : c.hora ? 'Nuevo horario: ' + c.hora : '', c.nota].filter(Boolean).join(' · '))}</span></div></div>`; }).join('')}</div></div>`;
     for (const d of [0, 1, 2, 3, 4, 5, 6]) {
-      const rs = reunionesDe(d); if (!rs.length) continue;
-      h += `<div class="card dia ${d === n.wd ? 'hoy' : ''}"><h2>${DIAS[d]} ${d === n.wd ? '<span class="tag">Hoy</span>' : ''}</h2><div class="list">${rs.map(r => filaReunion(r).replace(/<\/div>$/, `<button class="redondo" data-a="semanal:${esc(r.id)}" aria-label="Agregar ${esc(r.nombre)} a mi calendario, todas las semanas">${ic('calendario')}</button></div>`)).join('')}</div></div>`;
+      const f = sumar(n.iso, (d - n.wd + 7) % 7), rs = reunionesEn(f), x = parseISO(f); if (!rs.length) continue;
+      h += `<div class="card dia ${d === n.wd ? 'hoy' : ''}"><h2>${DIAS[d]}${rs.some(r => r.nota) ? ` ${x.d} de ${MESES[x.m - 1]}` : ''} ${d === n.wd ? '<span class="tag">Hoy</span>' : ''}</h2><div class="list">${rs.map(r => filaReunion(r).replace(/<\/div>$/, `<button class="redondo" data-a="semanal:${esc(r.id)}" aria-label="Agregar ${esc(r.nombre)} a mi calendario, todas las semanas">${ic('calendario')}</button></div>`)).join('')}</div></div>`;
     }
     h += `<p class="muted pie">Toca el calendario para guardar una reunión en tu teléfono, todas las semanas.</p><div class="card"><h2>Cómo llegar</h2><p class="muted">${esc(D.iglesia.direccion)}</p>
       <div class="row"><a class="btn primary" href="${mapa()}" target="_blank" rel="noopener">${ic('mapa')}Abrir mapa</a><a class="btn" href="${waze()}" target="_blank" rel="noopener">Waze</a><button class="btn" data-a="copiar-direccion">Copiar dirección</button></div></div>`;
@@ -286,9 +287,9 @@ function vHorarios(sub) {
     const ev = eventosFuturos();
     h += ev.length ? `<div class="card list">${ev.map(filaEvento).join('')}</div>` : `<div class="card">${empty('Sin eventos por ahora', 'Cuando se publiquen, aparecerán aquí.')}</div>`;
   } else if (sub === 'turnos') {
-    h += `<div class="card"><label for="nom" style="margin-top:0">Mi nombre (para resaltar mis turnos)</label><input id="nom" value="${esc(cfg.nombre)}" placeholder="Como aparece en la lista" autocomplete="off"></div>`;
     const sem = (D.turnos.semanas || []).filter(s => s.fecha >= n.iso).sort((a, b) => a.fecha.localeCompare(b.fecha));
     if (!sem.length) h += `<div class="card">${empty('Aún no hay turnos', 'Los publicamos aquí cada semana.')}</div>`;
+    else h += `<div class="card"><label for="nom" style="margin-top:0">Mi nombre (para resaltar mis turnos)</label><input id="nom" value="${esc(cfg.nombre)}" placeholder="Como aparece en la lista" autocomplete="off"></div>`;
     const yo = cfg.nombre.trim().toLowerCase();
     const norm = t => ' ' + String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ]+/g, ' ') + ' ';
     const esMio = v => { const q = norm(yo).trim(); return !!q && norm(v).includes(' ' + q + ' '); };
@@ -366,11 +367,17 @@ function tarjetaPlan() {
   return titulo('Tu lectura', '#/espacio/lectura', 'Ver plan') + `<div class="card">${m.sig < 0 ? `<h3>Terminaste ${esc(m.plan.nombre)}</h3><p class="muted">¡Gloria a Dios! Puedes elegir otro plan.</p>` : lecturaSig(m)}</div>`;
 }
 const lecturaSig = m => `<p class="muted">${esc(m.plan.nombre)} · ${m.hechos.size} de ${m.caps.length}</p><p class="grande">${esc(m.caps[m.sig].ref)}</p>${barra(m)}<div class="row"><a class="btn primary" href="${m.caps[m.sig].url}" target="_blank" rel="noopener">${ic('libro')}Leer</a><button class="btn" data-a="leido:${m.sig}">${ic('check')}Ya lo leí</button></div>`;
+const librosTocados = new Map(); // libros que la persona abrió o cerró
+document.addEventListener('click', e => { const d = e.target.closest?.('summary')?.parentElement; if (d?.dataset.libro) librosTocados.set(d.dataset.libro, !d.open); });
 function vLectura(arg) {
   const m = miPlan();
   if (!m || arg === 'planes') return `<p class="intro">Sin fechas ni atrasos: avanzas un capítulo cuando puedas.</p><div class="card links">${PLANES.map(p => `<button class="linkrow" data-a="plan:${p.id}"><span class="ic">${ic('libro')}</span><div><b>${esc(p.nombre)}</b><span>${esc(p.detalle)}</span></div>${ic('ir')}</button>`).join('')}</div><p class="muted pie">Cada capítulo se abre en la Biblia de YouVersion (RVR1960).</p>`;
-  const hechosUlt = m.caps.map((c, i) => ({ ...c, i }));
-  return `<div class="card">${m.sig < 0 ? `<p class="grande">¡Terminaste!</p><p class="muted">Leíste ${esc(m.plan.nombre)} completo.</p>` : lecturaSig(m)}</div>${titulo(m.plan.nombre, '#/espacio/lectura/planes', 'Cambiar plan')}<div class="caps">${hechosUlt.map(c => `<button data-a="cap:${c.i}" aria-pressed="${m.hechos.has(c.i)}" aria-label="${esc(c.ref)}">${m.plan.libros.length > 1 ? `<small>${esc(c.ref.replace(/ \d+$/, ''))}</small> ` : ''}${c.ref.match(/\d+$/)[0]}</button>`).join('')}</div>`;
+  const libros = new Map();
+  m.caps.forEach((c, i) => { const l = c.ref.replace(/ \d+$/, ''); if (!libros.has(l)) libros.set(l, []); libros.get(l).push({ ...c, i }); });
+  const actual = m.sig < 0 ? '' : m.caps[m.sig].ref.replace(/ \d+$/, '');
+  const caps = cs => `<div class="caps">${cs.map(c => `<button data-a="cap:${c.i}" aria-pressed="${m.hechos.has(c.i)}" aria-label="${esc(c.ref)}">${c.ref.match(/\d+$/)[0]}</button>`).join('')}</div>`;
+  const abierto = l => librosTocados.get(l) ?? l === actual;
+  return `<div class="card">${m.sig < 0 ? `<p class="grande">¡Terminaste!</p><p class="muted">Leíste ${esc(m.plan.nombre)} completo.</p>` : lecturaSig(m)}</div>${titulo(m.plan.nombre, '#/espacio/lectura/planes', 'Cambiar plan')}${libros.size === 1 ? caps([...libros.values()][0]) : `<div class="card libros">${[...libros].map(([l, cs]) => { const k = cs.filter(c => m.hechos.has(c.i)).length; return `<details data-libro="${esc(l)}" ${abierto(l) ? 'open' : ''}><summary><b>${esc(l)}</b><span>${k === cs.length ? ic('check') + '<i class="sr">Leído</i>' : `${k} de ${cs.length}`}</span></summary>${caps(cs)}</details>`; }).join('')}</div>`}`;
 }
 function petItem(p) {
   return `<div class="item petition ${p.resp ? 'done' : ''}"><button class="chk ${p.resp ? 'on' : ''}" data-a="pet-toggle:${p.id}" aria-label="Marcar como respondida" aria-pressed="${p.resp ? 'true' : 'false'}">${p.resp ? ic('check') : ''}</button>
@@ -397,13 +404,12 @@ function vNota(id = 'nueva') {
 function vMuro() {
   const items = D.muro || []; const orando = ls.get('orando', []);
   let h = head('Muro de', 'oración', 'Oremos unos por otros', '#/mas') + demoBadge() + `<main>`;
-  h += items.length ? items.map(m => `<div class="card"><p>${esc(m.texto)}</p><p class="muted" style="margin-top:4px">${esc(m.autor || 'Hermano de la iglesia')} · ${fechaLarga(m.fecha)}</p>
-    <div class="row"><button class="btn small ${orando.includes(m.id) ? 'primary' : ''}" data-a="orando:${esc(m.id)}" aria-pressed="${orando.includes(m.id)}">${ic('orar')}${orando.includes(m.id) ? 'Estoy orando' : 'Voy a orar'}</button></div></div>`).join('')
-    : `<div class="card">${empty('El muro está vacío', 'Aquí se publicarán las peticiones de la iglesia.')}</div>`;
+  h += items.map(m => `<div class="card"><p>${esc(m.texto)}</p><p class="muted" style="margin-top:4px">${esc(m.autor || 'Hermano de la iglesia')} · ${fechaLarga(m.fecha)}</p>
+    <div class="row"><button class="btn small ${orando.includes(m.id) ? 'primary' : ''}" data-a="orando:${esc(m.id)}" aria-pressed="${orando.includes(m.id)}">${ic('orar')}${orando.includes(m.id) ? 'Estoy orando' : 'Voy a orar'}</button></div></div>`).join('');
   h += `<div class="card"><h2>Pide que oren por ti</h2><p class="muted">${D.iglesia.whatsapp ? 'Le llega al equipo de oración por WhatsApp.' : 'Al tocar Enviar, elige a quién mandársela: a tu líder o al grupo de oración de la iglesia.'} El equipo decide si se publica aquí.</p>
     <form data-f="muro"><label for="mt">Tu petición</label><textarea id="mt" name="texto" required style="min-height:90px"></textarea>
     <label class="switch" style="margin:10px 0 0;font-size:.85rem;border:0"><span>Que no aparezca mi nombre</span><input type="checkbox" name="anon" style="width:auto" checked></label>
-    <div class="row"><button class="btn primary" type="submit">Enviar</button></div></form></div></main>`;
+    <div class="row"><button class="btn primary" type="submit">Enviar</button></div></form></div>${items.length ? '' : '<p class="muted pie">Todavía no hay peticiones publicadas. Cuando las haya, aparecerán aquí.</p>'}</main>`;
   return { html: h };
 }
 
@@ -438,7 +444,7 @@ function vAlabanza() {
   const a = D.alabanza; const n = cl();
   let h = head('Ministerio de', 'Alabanza', 'Ensayos y lista del domingo', '#/inicio') + demoBadge() + `<main>`;
   h += titulo('Ensayos') + `<div class="card list">${a.ensayos.map(e => `<div class="item reunion" style="--c:var(--dorado)"><div class="when"><b>${e.hora}</b></div><div class="body"><b>${esc(e.nombre)}</b><span>${DIAS[e.dia]}${e.fin ? ' · hasta las ' + e.fin : ''}</span></div></div>`).join('')}</div>`;
-  const s = a.domingo;
+  const s = a.domingo.fecha && a.domingo.fecha < n.iso ? { canciones: [] } : a.domingo;
   h += titulo('Lista del domingo' + (s.fecha ? ' · ' + fechaLarga(s.fecha) : '')) + (s.canciones.length
     ? `<div class="card list">${s.canciones.map((c, i) => `<div class="item"><div class="when"><b>${i + 1}</b></div><div class="body"><b>${esc(c)}</b></div></div>`).join('')}<div class="row"><button class="btn small" data-a="compartir-lista">Compartir al grupo</button></div></div>`
     : `<div class="card">${empty('Aún no hay lista', 'Se publicará durante la semana.')}</div>`);
