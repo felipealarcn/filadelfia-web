@@ -16,7 +16,7 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID().slice(0, 12) : Math.r
 // ---------- almacenamiento local ----------
 const ls = {
   get(k, d) { try { const v = localStorage.getItem('fil.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('fil.' + k, JSON.stringify(v)); return true; } catch { toast('No se pudo guardar: tu teléfono no tiene espacio. Borra algo y vuelve a intentarlo'); return false; } },
+  set(k, v) { try { localStorage.setItem('fil.' + k, JSON.stringify(v)); return true; } catch (e) { toast(e?.name === 'SecurityError' ? 'Tu navegador no deja guardar datos de esta app' : 'No se pudo guardar: tu teléfono no tiene espacio. Borra algo y vuelve a intentarlo'); return false; } },
   del(k) { try { localStorage.removeItem('fil.' + k); } catch { } }
 };
 const cfg = { tema: 'auto', tam: 16, nombre: '', ...ls.get('ajustes', {}) };
@@ -73,7 +73,7 @@ function limpiar(d) {
     return { ...x, youtube, id: String(x.id || x.fecha), titulo: String(x.titulo || 'Culto') };
   });
   d.muro = d.muro.filter(conFecha('muro')).map((x, i) => ({ ...x, id: String(x.id || x.fecha + '-' + i) }));
-  d.cumpleanos = d.cumpleanos.filter(x => (x.mes >= 1 && x.mes <= 12 && x.dia >= 1 && x.dia <= 31) || mal('cumpleanos', x, 'falta el día o el mes'));
+  d.cumpleanos = d.cumpleanos.filter(x => (x.mes >= 1 && x.mes <= 12 && x.dia >= 1 && x.dia <= 31) || mal('cumpleanos', x, 'falta el día o el mes')).map(x => ({ ...x, mes: +x.mes, dia: +x.dia }));
   d.turnos = { roles: Array.isArray(d.turnos?.roles) ? d.turnos.roles : [], semanas: lista(d.turnos?.semanas).filter(conFecha('turnos')) };
   d.alabanza = { ...d.alabanza, ensayos: lista(d.alabanza?.ensayos).map(x => ({ ...conHora('ensayos', x), fin: horaOk(x.fin) })).filter(x => (x.hora && DIAS[x.dia]) || mal('ensayos', x, 'falta la hora o el día')), domingo: { ...d.alabanza?.domingo, canciones: Array.isArray(d.alabanza?.domingo?.canciones) ? d.alabanza.domingo.canciones : [] } };
   if (d.alabanza.domingo.fecha && !fechaOk(d.alabanza.domingo.fecha)) { mal('alabanza', d.alabanza.domingo, 'la fecha de la lista está mal escrita'); d.alabanza.domingo = { canciones: [] }; }
@@ -346,7 +346,7 @@ function vHorarios(sub) {
     h += lista.length ? `<div class="card list">${lista.map(c => `<div class="item"><div class="when"><b>${c.dia}</b><small>${MESES[c.mes - 1].slice(0, 3)}</small></div><div class="body"><b>${esc(c.nombre)}</b><span>${c.dd === 0 ? '¡Es hoy!' : cuando(c.dd)}</span></div></div>`).join('')}</div>`
       : `<div class="card">${empty('Todavía no hay cumpleaños', 'Se agregan con el permiso de cada persona.')}</div>`;
   }
-  return { html: h + '</main>', after() { const i = $('#nom'); if (i) i.addEventListener('input', () => { cfg.nombre = i.value; saveCfg(); }); i?.addEventListener('change', () => render()); } };
+  return { html: h + '</main>', after() { const i = $('#nom'); if (i) i.addEventListener('input', () => { cfg.nombre = i.value; saveCfg(); }); i?.addEventListener('change', () => setTimeout(() => { if (location.hash === '#/horarios/turnos') render(); }, 350)); } };
 }
 
 function vPredicas() {
@@ -433,7 +433,7 @@ function vNota(id = 'nueva') {
   if (bor) Object.assign(n, bor);
   const h = head(nueva ? 'Nueva' : 'Editar', 'nota', '', '#/espacio/notas') + `<main><div class="card"><form data-f="nota" data-clave="${esc(clave)}"><input type="hidden" name="predica" value="${esc(n.predica || '')}"><input type="hidden" name="id" value="${esc(n.id)}"><input type="hidden" name="fecha" value="${esc(n.fecha)}">
     <label for="nt" style="margin-top:0">Título</label><input id="nt" name="titulo" value="${esc(n.titulo)}">
-    <label for="nx">Notas</label><textarea id="nx" name="texto" style="min-height:240px" placeholder="¿Qué me dice Dios hoy?">${esc(n.texto)}</textarea>
+    <label for="nx">Notas</label><textarea id="nx" name="texto" maxlength="50000" style="min-height:240px" placeholder="¿Qué me dice Dios hoy?">${esc(n.texto)}</textarea>
     <button class="btn small" type="button" data-a="nota-guia">Ayúdame con preguntas</button>
     <label for="np">Pasaje</label><input id="np" name="pasaje" value="${esc(n.pasaje)}" placeholder="Ej: Filipenses 1:6">
     <label for="nd">Predicador</label><input id="nd" name="predicador" value="${esc(n.predicador)}" placeholder="Opcional">
@@ -447,9 +447,9 @@ function vMuro() {
   let h = head('Muro de', 'oración', 'Oremos unos por otros', '#/mas') + demoBadge() + `<main>`;
   h += items.map(m => `<div class="card"><p>${esc(m.texto)}</p><p class="muted" style="margin-top:4px">${esc(m.autor || 'Hermano de la iglesia')} · ${fechaLarga(m.fecha)}</p>
     <div class="row"><button class="btn small ${orando.includes(m.id) ? 'primary' : ''}" data-a="orando:${esc(m.id)}" aria-pressed="${orando.includes(m.id)}">${ic('orar')}${orando.includes(m.id) ? 'Estoy orando' : 'Voy a orar'}</button></div></div>`).join('');
-  h += `<div class="card"><h2>Pide que oren por ti</h2><p class="muted">${D.iglesia.whatsapp ? 'Le llega al equipo de oración por WhatsApp.' : 'Al tocar Enviar, elige a quién mandársela: a tu líder o al grupo de oración de la iglesia.'} El equipo decide si se publica aquí.</p>
+  h += `<div class="card"><h2>Pide que oren por ti</h2><p class="muted">${D.iglesia.whatsapp ? 'Le llega al equipo de oración por WhatsApp.' : 'Al tocar Enviar se abre el menú de compartir de tu teléfono: elige a tu líder o al grupo de oración.'} El equipo decide si se publica aquí.</p>
     <form data-f="muro"><label for="mt">Tu petición</label><textarea id="mt" name="texto" required style="min-height:90px"></textarea>
-    <label class="switch" style="margin:10px 0 0;font-size:.85rem;border:0"><span>Publicar en el muro sin mi nombre</span><input type="checkbox" name="anon" style="width:auto" checked></label><p class="muted">Quien la reciba sí verá que la enviaste tú.</p>
+    <label class="switch" style="margin:10px 0 0;font-size:.85rem;border:0"><span>Si se publica, que sea sin mi nombre</span><input type="checkbox" name="anon" style="width:auto" checked></label><p class="muted">Quien la reciba sí verá que la enviaste tú.</p>
     <div class="row"><button class="btn primary" type="submit">Enviar</button></div></form></div>${items.length ? '' : '<p class="muted pie">Todavía no hay peticiones publicadas. Cuando las haya, aparecerán aquí.</p>'}</main>`;
   return { html: h };
 }
@@ -562,7 +562,7 @@ function render(irArriba = false) {
   const act = document.activeElement, foco = nueva ? null : act?.dataset?.a ? `[data-a="${CSS.escape(act.dataset.a)}"]` : act?.id && act.closest('#app') ? '#' + CSS.escape(act.id) : null;
   const tira = $('.dias')?.scrollLeft || 0;
   clearInterval(autoTimer); quitarResize?.(); quitarResize = null; const y = window.scrollY;
-  $('#app').innerHTML = v.html; tabbar(tab); document.documentElement.style.setProperty('--tabh', $('#tabbar').offsetHeight + 'px'); v.after?.();
+  document.body.classList.remove('escribiendo'); $('#app').innerHTML = v.html; tabbar(tab); document.documentElement.style.setProperty('--tabh', $('#tabbar').offsetHeight + 'px'); v.after?.();
   for (const [id, val] of campos) { const x = document.getElementById(id); if (x) { if (x.type === 'checkbox') x.checked = val; else x.value = val; } }
   $('#buscar')?.dispatchEvent(new Event('input'));
   if ($('.dias')) $('.dias').scrollLeft = tira;
@@ -578,6 +578,11 @@ document.addEventListener('visibilitychange', async () => {
   if (Date.now() - ultimaCarga > 9e5 && !ocupado()) { try { const antes = JSON.stringify(D); await cargar(); if (JSON.stringify(D) !== antes && !ocupado()) render(); } catch { } }
 });
 setInterval(alDia, 60000);
+// Mientras se escribe se oculta la barra de abajo (en iPhone flota sobre los campos). Vuelve con un
+// respiro: si apareciera al instante, se pondría bajo el dedo y se comería el toque en «Guardar».
+let reposo; const CAMPO = 'textarea,select,input:not([type=checkbox],[type=radio],[type=file],[type=range])';
+document.addEventListener('focusin', e => { if (e.target.matches?.(CAMPO)) { clearTimeout(reposo); document.body.classList.add('escribiendo'); } });
+document.addEventListener('focusout', () => { clearTimeout(reposo); reposo = setTimeout(() => { if (!document.activeElement?.matches(CAMPO)) document.body.classList.remove('escribiendo'); }, 350); });
 // Al volver atrás se vuelve al punto donde se estaba; al entrar por un enlace se parte de arriba.
 const alturas = new Map(); let rutaAhora = location.hash, porEnlace = false;
 history.scrollRestoration = 'manual';
@@ -602,7 +607,7 @@ document.addEventListener('click', e => {
     case 'imagen': { const v = arg === 'dia' ? verso() : ls.get('versos', [])[+arg]; if (v) hojaImagen(v); break; }
     case 'copiar-direccion': navigator.clipboard.writeText(D.iglesia.direccion).then(() => toast('Dirección copiada'), () => toast(D.iglesia.direccion)); break;
     case 'semanal': { const r = D.reuniones.find(x => x.id === arg), hoy = cl(); if (r) descargarICS({ id: 'semanal-' + r.id, titulo: `${r.nombre} · Filadelfia`, fecha: sumar(hoy.iso, (r.dia - hoy.wd + 7) % 7), hora: r.hora, lugar: r.online || D.iglesia.direccion, semanal: true, detalle: D.cambios.filter(c => !c.suspendida && c.hora && c.hora !== r.hora && (c.reunion === r.id || c.reunion === '*') && parseISO(c.fecha).wd === r.dia).map(c => `El ${fechaLarga(c.fecha).toLowerCase()} es a las ${c.hora}.`).join(' '), menos: D.cambios.filter(c => c.suspendida && (c.reunion === r.id || c.reunion === '*') && parseISO(c.fecha).wd === r.dia).map(c => `${c.fecha.replace(/-/g, '')}T${r.hora.replace(':', '')}00`) }); break; }
-    case 'plan': { const g = ls.get('plan', null); if (g?.id !== arg) { if (g?.hechos?.length && !confirm('Se empezará un plan nuevo y el avance del actual se borrará. ¿Seguir?')) break; if (!ls.set('plan', { id: arg, hechos: [] })) break; } if (location.hash === '#/espacio/lectura') render(true); else location.hash = '#/espacio/lectura'; break; }
+    case 'plan': { const g = ls.get('plan', null), fin = g?.id === arg && g.hechos?.length >= capitulos(PLANES.find(p => p.id === arg)).length; if (g?.id !== arg || (fin && confirm('Ya terminaste este plan. ¿Empezarlo de nuevo?'))) { if (!fin && g?.hechos?.length && !confirm('Se empezará un plan nuevo y el avance del actual se borrará. ¿Seguir?')) break; if (!ls.set('plan', { id: arg, hechos: [] })) break; } if (location.hash === '#/espacio/lectura') render(true); else location.hash = '#/espacio/lectura'; break; }
     case 'leido': case 'cap': { const g = ls.get('plan', null); if (!g) break; const s = new Set(g.hechos), i = +arg; if (a === 'cap' && s.has(i)) s.delete(i); else s.add(i); g.hechos = [...s]; const libro = el.closest('details')?.dataset.libro; if (libro) librosTocados.set(libro, true); if (ls.set('plan', g) && a === 'leido') toast('Leído'); render(); if (a === 'leido') $('[data-a^="leido:"]')?.focus({ preventScroll: true }); break; }
     case 'devo': { const t = D.jovenes.devocional.titulo, g = ls.get('devocional', {}), s = new Set(g[t] || []); s.has(+arg) ? s.delete(+arg) : s.add(+arg); ls.set('devocional', { ...g, [t]: [...s] }); render(); break; }
     case 'copia-guardar': guardarCopia(); break;
@@ -627,7 +632,7 @@ document.addEventListener('click', e => {
     case 'orando': { const l = ls.get('orando', []); const i = l.indexOf(arg); if (i < 0) l.push(arg); else l.splice(i, 1); ls.set('orando', l); render(); break; }
     case 'tema': cfg.tema = arg; saveCfg(); render(); break;
     case 'tam': cfg.tam = Math.max(14, Math.min(24, cfg.tam + +arg)); saveCfg(); render(); break;
-    case 'borrar-todo': if (confirm('Se borrarán tus notas, peticiones, versículos y lecturas de este teléfono, y no se puede deshacer. ¿Seguir?')) { Object.keys(localStorage).filter(k => k.startsWith('fil.') && k !== 'fil.ajustes').forEach(k => localStorage.removeItem(k)); toast('Datos borrados'); render(); } break;
+    case 'borrar-todo': if (confirm('Se borrarán tus notas, peticiones, versículos y lecturas de este teléfono, y no se puede deshacer. ¿Seguir?')) { try { Object.keys(localStorage).filter(k => k.startsWith('fil.') && k !== 'fil.ajustes').forEach(k => localStorage.removeItem(k)); toast('Datos borrados'); } catch { toast('Tu navegador no deja guardar ni borrar datos de esta app'); } render(); } break;
     case 'compartir-app': compartir('Esta es la app de la Iglesia Bautista Filadelfia: ' + location.origin + location.pathname.replace(/index\.html$/, '')); break;
     case 'instalar-ahora': if (instalarEvt) { instalarEvt.prompt(); instalarEvt.userChoice.finally(() => { instalarEvt = null; render(); }); } break;
     case 'copiar-ofrenda': { const o = D.iglesia.ofrendas; navigator.clipboard.writeText(Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${OFR[k] || k}: ${v}`).join('\n')).then(() => toast('Copiado'), () => toast('No se pudo copiar')); break; }

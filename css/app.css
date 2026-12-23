@@ -333,7 +333,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.track:focus-visible,
 
 @media(max-width:350px){.topbar span{font-size:.74rem}#tabbar a,.letra-grande #tabbar a{font-size:11px}.portada.foto::before{height:130px}}
 /* con el teclado abierto, en iPhone la barra fija queda flotando sobre los campos */
-@media (pointer:coarse) and (max-width:899px){body:has(textarea:focus,select:focus,input:focus:not([type=checkbox],[type=radio],[type=file],[type=range])) #tabbar{display:none}}
+@media (pointer:coarse) and (max-width:899px){body.escribiendo #tabbar{display:none}}
 @media(max-height:480px){#tabbar a{flex-direction:row;justify-content:center;gap:4px;padding:2px 0}#tabbar .ico{width:34px}}
 
 .libros{padding-top:4px;padding-bottom:4px}

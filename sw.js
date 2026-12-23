@@ -1,4 +1,4 @@
-const VERSION = 'fil-v24';
+const VERSION = 'fil-v25';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/plan.js', 'js/imagen.js', 'manifest.webmanifest', 'data/contenido.json',
   'img/logo-blanco.png', 'img/logo-azul.png', 'img/icon-192.png', 'img/portada-m.jpg', 'img/com/jovenes-blanco.png', 'img/com/alabanza-blanco.png',
   'fonts/Montserrat-Medium.woff2', 'fonts/Montserrat-SemiBold.woff2', 'fonts/InstrumentSerif-Italic.woff2', 'fonts/InstrumentSerif-Regular.woff2',
@@ -33,7 +33,8 @@ async function guardadoPrimero(e) {
   const r = await (await caches.open(VERSION)).match(e.request);
   const red = fetch(e.request).then(n => { if (n.ok) e.waitUntil(guardar(e.request, n)); return n; });
   if (r) { e.waitUntil(red.catch(() => { })); return r; }
-  return red;
+  // sin red, en pantalla ancha, sirve la portada liviana
+  return e.request.url.endsWith('/img/portada.jpg') ? red.catch(async () => await (await caches.open(VERSION)).match('img/portada-m.jpg') || Response.error()) : red;
 }
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
