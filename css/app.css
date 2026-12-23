@@ -68,6 +68,7 @@ main{padding:16px 16px 0;display:flex;flex-direction:column;gap:14px;max-width:6
 .card>h2,.card>h3{font-family:var(--num);font-weight:400;font-size:1.2rem;line-height:1.2;letter-spacing:-.005em}
 .card>h2+.muted{margin-top:4px}
 .card.links{padding:4px 16px}
+.card.list{padding:4px 18px}
 .card.hoy{border:2px solid var(--accent)}
 .card.cambio{background:var(--soft)}
 .card.dia .list{margin-top:4px}

@@ -379,7 +379,7 @@ function vEspacio(sub, arg) {
     const ns = ls.get('notas', []).sort((a, b) => b.fecha.localeCompare(a.fecha));
     h += `<a class="btn primary full" href="#/espacio/nota/nueva">+ Nueva nota</a>`;
     if (ns.length > 4) h += `<label class="buscar"><span class="sr">Buscar en mis notas</span>${ic('lupa')}<input id="buscar" type="search" placeholder="Buscar en mis notas" autocomplete="off"></label>`;
-    h += ns.length ? `<div class="card list" id="lista-notas">${ns.map(n => `<a class="item" data-t="${esc(llano([n.titulo, n.pasaje, n.predicador, n.texto].join(' ')))}" style="text-decoration:none" href="#/espacio/nota/${n.id}"><div class="when"><b>${parseISO(n.fecha).d}</b><small>${MESES[parseISO(n.fecha).m - 1].slice(0, 3)}</small></div><div class="body"><b>${esc(n.titulo || 'Sin título')}</b><span>${esc([n.pasaje, n.predicador].filter(Boolean).join(' · ') || (n.texto || '').slice(0, 60))}</span></div></a>`).join('')}</div>`
+    h += ns.length ? `<div class="card list" id="lista-notas">${ns.map(n => `<a class="item" data-t="${esc(llano([n.titulo, n.pasaje, n.predicador, n.texto].join(' ')))}" style="text-decoration:none" href="#/espacio/nota/${n.id}"><div class="when"><b>${parseISO(n.fecha).d}</b><small>${MESES[parseISO(n.fecha).m - 1].slice(0, 3)}</small></div><div class="body"><b>${esc(n.titulo || 'Sin título')}</b><span>${esc([n.pasaje, n.predicador].filter(Boolean).join(' · ') || (n.texto || '').slice(0, 60))}</span></div></a>`).join('')}</div><p class="muted" id="sin-notas" role="status"></p>`
       : `<div class="card">${empty('Aún no tienes notas', 'Escribe lo que Dios te habla en cada culto.')}</div>`;
   } else if (sub === 'lectura') {
     h += vLectura(arg);
@@ -389,7 +389,7 @@ function vEspacio(sub, arg) {
       <div class="row"><button class="btn small" data-a="compartir-guardado:${i}">${ic('compartir')}Enviar</button><button class="btn small" data-a="imagen:${i}">${ic('imagen')}Imagen</button><button class="btn small danger" data-a="quitar-verso:${i}">Quitar</button></div></div>`).join('')
       : `<div class="card">${empty('Sin versículos guardados', 'Toca «Guardar» en el versículo del día.')}</div>`;
   }
-  return { html: h + '</main>', after() { $('#buscar')?.addEventListener('input', e => { const q = llano(e.target.value).trim(); document.querySelectorAll('#lista-notas .item').forEach(x => { x.hidden = !x.dataset.t.includes(q); }); }); } };
+  return { html: h + '</main>', after() { $('#buscar')?.addEventListener('input', e => { const q = llano(e.target.value).trim(); let k = 0; document.querySelectorAll('#lista-notas .item').forEach(x => { x.hidden = !x.dataset.t.includes(q); if (!x.hidden) k++; }); $('#lista-notas').hidden = !k; $('#sin-notas').textContent = k ? '' : 'No hay notas con esa búsqueda.'; }); } };
 }
 const llano = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
@@ -619,7 +619,7 @@ document.addEventListener('click', e => {
     case 'compartir-evento': { const e = D.eventos.find(x => x.id === arg); if (e) compartir(`${e.titulo}\n${fechaLarga(e.fecha)}${e.hora ? ', ' + e.hora + ' h' : ''}\n${e.lugar || D.iglesia.direccion}${e.detalle ? '\n\n' + e.detalle : ''}\n\nIglesia Bautista Filadelfia`, e.titulo); break; }
     case 'video': { const box = el.closest('.video'); box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(arg)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Video"></iframe>`; break; }
     case 'nota-del': { if (confirm('¿Borrar esta nota?')) { ls.del('borrador.' + arg); ls.set('notas', ls.get('notas', []).filter(n => n.id !== arg)); location.hash = '#/espacio/notas'; } break; }
-    case 'nota-guia': { const t = $('#nx'), g = ['¿Qué dice el pasaje?', '¿Qué me dice a mí?', '¿Qué voy a hacer esta semana?'].filter(q => !t.value.includes(q)); if (g.length) { t.value = (t.value.trim() ? t.value.trimEnd() + '\n\n' : '') + g.join('\n\n\n') + '\n'; t.dispatchEvent(new Event('input', { bubbles: true })); const p = t.value.indexOf(g[0]) + g[0].length + 1; t.focus(); t.setSelectionRange(p, p); } break; }
+    case 'nota-guia': { const t = $('#nx'), g = ['¿Qué dice el pasaje?', '¿Qué me dice a mí?', '¿Qué voy a hacer esta semana?'].filter(q => !t.value.includes(q)); if (g.length) { t.value = (t.value.trim() ? t.value.trimEnd() + '\n\n' : '') + g.join('\n\n\n') + '\n'; t.dispatchEvent(new Event('input', { bubbles: true })); const p = t.value.indexOf(g[0]) + g[0].length + 1; t.focus(); t.setSelectionRange(p, p); } else t.focus(); break; }
     case 'invitar': {
       const sitio = location.origin + location.pathname, j = D.reuniones.find(x => x.id === 'jovenes');
       if (arg === 'jovenes') { compartir(`Te invito a la Unión de Jóvenes\n${j ? `${DIAS_PL[j.dia]}, ${j.hora} h\n` : ''}${D.iglesia.direccion}\n\n${sitio}#/jovenes`, 'Unión de Jóvenes'); break; }
@@ -676,7 +676,7 @@ function hojaImagen(v) {
 }
 async function entregar(f) {
   try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
-  const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); toast('Descargada');
+  const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); document.querySelector('dialog.hoja')?.close(); toast('Descargada');
 }
 
 // ---------- copia de los datos personales ----------
