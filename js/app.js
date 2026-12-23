@@ -176,7 +176,7 @@ function semana() {
   if (!dias.includes(diaSel)) diaSel = hoy;
   const cosas = iso => [...reunionesEn(iso), ...(D.eventos || []).filter(e => e.fecha === iso)];
   const rs = reunionesEn(diaSel), ev = (D.eventos || []).filter(e => e.fecha === diaSel);
-  return `${titulo('Esta semana', '#/horarios', 'Ver horarios')}<div class="card semana"><div class="dias" role="group" aria-label="Elegir día">${dias.map(d => { const x = parseISO(d); return `<button data-a="dia:${d}" aria-pressed="${d === diaSel}" aria-label="${fechaLarga(d)}"><small>${d === hoy ? 'Hoy' : DIAS_CORTO[x.wd]}</small><b>${x.d}</b><i class="${cosas(d).length ? 'si' : ''}"></i></button>`; }).join('')}</div>
+  return `${titulo('Esta semana', '#/horarios', 'Ver horarios')}<div class="card semana"><div class="dias" role="group" aria-label="Elegir día">${dias.map(d => { const x = parseISO(d); return `<button data-a="dia:${d}" aria-pressed="${d === diaSel}" aria-label="${d === hoy ? 'Hoy' : DIAS_CORTO[x.wd]} ${x.d}, ${fechaLarga(d)}"><small>${d === hoy ? 'Hoy' : DIAS_CORTO[x.wd]}</small><b>${x.d}</b><i class="${cosas(d).length ? 'si' : ''}"></i></button>`; }).join('')}</div>
     <div class="list">${rs.map(filaReunion).join('')}${ev.map(filaEvento).join('')}${!rs.length && !ev.length ? `<p class="libre">Sin reuniones este ${DIAS[parseISO(diaSel).wd].toLowerCase()}.</p>` : ''}</div></div>`;
 }
 function domingo(conFoto) {
@@ -184,13 +184,13 @@ function domingo(conFoto) {
   const sin = !reunionesEn(f).some(r => !r.suspendida), nota = sin && reunionesEn(f)[0]?.nota;
   const horas = sin ? `<p class="aviso-sin">${esc(nota || 'No habrá reunión este día')}</p>` : `<div class="horas">${rs.map(r => `<div><b>${r.hora}</b><span>${esc(r.nombre)}</span></div>`).join('')}</div>`;
   const botones = `<div class="row"><a class="btn claro" href="${mapa()}" target="_blank" rel="noopener">${ic('mapa')}Cómo llegar</a><a class="btn linea" href="#/visita">Es mi primera vez</a></div>`;
-  return `<section class="portada${conFoto ? ' foto' : ' corta'}"><div class="dentro"><p class="sobre">${DIAS[x.wd]} ${x.d} de ${MESES[x.m - 1]}</p><h2><em>${esHoy ? 'Hoy' : 'Este domingo'}</em> ${sin ? 'no hay reunión' : 'nos vemos'}</h2>${horas}${botones}</div></section>`;
+  return `<section class="portada${conFoto ? ' foto' : ' corta'}" aria-label="Próximo domingo"><div class="dentro"><p class="sobre">${DIAS[x.wd]} ${x.d} de ${MESES[x.m - 1]}</p><h2><em>${esHoy ? 'Hoy' : 'Este domingo'}</em> ${sin ? 'no hay reunión' : 'nos vemos'}</h2>${horas}${botones}</div></section>`;
 }
 function tarjetaPredica(p, grande) {
   const x = parseISO(p.fecha), sub = `${p.titulo.includes(`${x.d} de ${MESES[x.m - 1]}`) ? DIAS[x.wd] : fechaLarga(p.fecha)}${p.predicador ? ' · ' + p.predicador : ''}${p.pasaje ? ' · ' + p.pasaje : ''}`;
   const mini = `https://i.ytimg.com/vi/${encodeURIComponent(p.youtube)}/hqdefault.jpg`, tiene = ls.get('notas', []).some(n => n.predica === p.id);
   const notas = `<a class="btn small" href="#/espacio/nota/de-${esc(p.id)}">${tiene ? 'Mis notas' : 'Tomar notas'}</a>`;
-  if (grande) return `<div class="card predica"><div class="video"><button data-a="video:${esc(p.youtube)}" aria-label="Ver ${esc(p.titulo)}" style="background-image:url(${mini})"><span>${ic('play')}</span></button></div><h3>${esc(p.titulo)}</h3><p class="muted">${esc(sub)}</p><div class="row">${notas}<a class="btn small" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener">Abrir en YouTube</a></div></div>`;
+  if (grande) return `<div class="card predica"><div class="video"><button data-a="video:${esc(p.youtube)}" aria-label="Ver ${esc(p.titulo)}" style="background-image:url(${mini})"><span>${ic('play')}</span></button></div><h3 aria-level="2">${esc(p.titulo)}</h3><p class="muted">${esc(sub)}</p><div class="row">${notas}<a class="btn small" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener">Abrir en YouTube</a></div></div>`;
   return `<div class="item mini"><a class="thumb" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener" aria-label="Ver ${esc(p.titulo)} en YouTube" style="background-image:url(${mini.replace('hqdefault', 'mqdefault')})">${ic('play')}</a><div class="body"><b>${esc(p.titulo)}</b><span>${esc(sub)}</span><a class="mas" href="#/espacio/nota/de-${esc(p.id)}">${tiene ? 'Mis notas' : 'Tomar notas'}</a></div></div>`;
 }
 const predicas = () => D.predicas.filter(p => p.youtube).sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -370,7 +370,7 @@ function vLectura(arg) {
   const m = miPlan();
   if (!m || arg === 'planes') return `<p class="intro">Sin fechas ni atrasos: avanzas un capítulo cuando puedas.</p><div class="card links">${PLANES.map(p => `<button class="linkrow" data-a="plan:${p.id}"><span class="ic">${ic('libro')}</span><div><b>${esc(p.nombre)}</b><span>${esc(p.detalle)}</span></div>${ic('ir')}</button>`).join('')}</div><p class="muted pie">Cada capítulo se abre en la Biblia de YouVersion (RVR1960).</p>`;
   const hechosUlt = m.caps.map((c, i) => ({ ...c, i }));
-  return `<div class="card">${m.sig < 0 ? `<p class="grande">¡Terminaste!</p><p class="muted">Leíste ${esc(m.plan.nombre)} completo.</p>` : lecturaSig(m)}</div>${titulo(m.plan.nombre, '#/espacio/lectura/planes', 'Cambiar plan')}<div class="caps">${hechosUlt.map(c => `<button data-a="cap:${c.i}" aria-pressed="${m.hechos.has(c.i)}" aria-label="${esc(c.ref)}">${m.plan.libros.length > 1 ? `<small>${esc(c.ref.replace(/ \d+$/, ''))}</small>` : ''}${c.ref.match(/\d+$/)[0]}</button>`).join('')}</div>`;
+  return `<div class="card">${m.sig < 0 ? `<p class="grande">¡Terminaste!</p><p class="muted">Leíste ${esc(m.plan.nombre)} completo.</p>` : lecturaSig(m)}</div>${titulo(m.plan.nombre, '#/espacio/lectura/planes', 'Cambiar plan')}<div class="caps">${hechosUlt.map(c => `<button data-a="cap:${c.i}" aria-pressed="${m.hechos.has(c.i)}" aria-label="${esc(c.ref)}">${m.plan.libros.length > 1 ? `<small>${esc(c.ref.replace(/ \d+$/, ''))}</small> ` : ''}${c.ref.match(/\d+$/)[0]}</button>`).join('')}</div>`;
 }
 function petItem(p) {
   return `<div class="item petition ${p.resp ? 'done' : ''}"><button class="chk ${p.resp ? 'on' : ''}" data-a="pet-toggle:${p.id}" aria-label="Marcar como respondida" aria-pressed="${p.resp ? 'true' : 'false'}">${p.resp ? ic('check') : ''}</button>
@@ -411,7 +411,7 @@ function vMuro() {
 function vJovenes() {
   const j = D.jovenes, r = D.reuniones.find(x => x.id === 'jovenes'); const ev = eventosFuturos('jovenes');
   const dv = j.devocional, hechas = ls.get('devocional', {})[dv.titulo] || [];
-  let h = `<section class="hero"><a class="back" href="#/inicio">← Inicio</a><img class="logo" src="img/com/jovenes-blanco.png" alt="Filadelfia, Unión de Jóvenes"><h1>Unión de <em>Jóvenes</em></h1>
+  let h = `<section class="hero" aria-label="Unión de Jóvenes"><a class="back" href="#/inicio">← Inicio</a><img class="logo" src="img/com/jovenes-blanco.png" alt="Filadelfia, Unión de Jóvenes"><h1>Unión de <em>Jóvenes</em></h1>
     <div class="horas"><div><b>${r.hora}</b><span>${DIAS_PL[r.dia]}</span></div><div><b class="dir">San Pedro 352</b><span>La Florida</span></div></div></section>${demoBadge()}<main>`;
   h += titulo('Devocional de la semana') + `<div class="card devo"><h3>${esc(dv.titulo)}</h3><p class="serif">${esc(dv.acento)}</p><p class="muted">${esc(dv.resumen)}</p><p><span class="tag">${esc(dv.pasaje)}</span></p>
     <p class="muted avance">${hechas.length ? `Llevas ${hechas.length} de ${dv.lecturas.length} lecturas` : 'Marca cada lectura cuando la termines'}</p><div class="list">${dv.lecturas.map((l, i) => `<button class="item lectura" data-a="devo:${i}" aria-pressed="${hechas.includes(i)}"><span class="chk${hechas.includes(i) ? ' on' : ''}">${hechas.includes(i) ? ic('check') : ''}</span><span class="body"><b>${esc(l.ref)}</b><span>${esc(l.para)}</span></span></button>`).join('')}</div></div>`;
@@ -469,12 +469,12 @@ function vMas(sub) {
     const ios = esIOS(), android = /Android/.test(navigator.userAgent);
     return { html: head('Instalar', 'la app', 'Gratis, sin tienda de aplicaciones', '#/mas') + `<main>${standalone() ? '<div class="card">✓ Ya la estás usando como app.</div>' : ''}
       ${instalarEvt && !standalone() ? '<button class="btn primary full" data-a="instalar-ahora">Instalar ahora</button>' : ''}
-      <div class="card"><h3>${ios ? 'En iPhone (Safari)' : android ? 'En Android (Chrome)' : 'En el computador (Chrome o Edge)'}</h3><ol class="pasos">${ios
+      <div class="card"><h3 aria-level="2">${ios ? 'En iPhone (Safari)' : android ? 'En Android (Chrome)' : 'En el computador (Chrome o Edge)'}</h3><ol class="pasos">${ios
         ? '<li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> (cuadrado con flecha).</li><li>Elige <b>Agregar a pantalla de inicio</b>.</li><li>Toca <b>Agregar</b>. Listo: aparece el ícono de Filadelfia.</li>'
         : !android ? '<li>Abre esta página en <b>Chrome</b> o <b>Edge</b>.</li><li>Busca el ícono de <b>instalar</b> al final de la barra de direcciones.</li><li>Confirma. Listo.</li>'
         : '<li>Abre esta página en <b>Chrome</b>.</li><li>Toca los <b>tres puntos</b> arriba a la derecha.</li><li>Elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.</li><li>Confirma. Listo.</li>'}</ol></div>
-      <div class="card" style="text-align:center"><h3>Compártela</h3><img class="qr" src="img/qr.png" alt="Código QR de la app" onerror="this.remove()"><p class="muted">La otra persona apunta la cámara de su teléfono aquí.</p></div>
-      <div class="card"><h3>${ios ? 'En Android' : 'En iPhone'}</h3><p class="muted">${ios ? 'Chrome → tres puntos → Instalar app.' : 'Safari → Compartir → Agregar a pantalla de inicio.'}</p></div></main>` };
+      <div class="card" style="text-align:center"><h3 aria-level="2">Compártela</h3><img class="qr" src="img/qr.png" alt="Código QR de la app" onerror="this.remove()"><p class="muted">La otra persona apunta la cámara de su teléfono aquí.</p></div>
+      <div class="card"><h3 aria-level="2">${ios ? 'En Android' : 'En iPhone'}</h3><p class="muted">${ios ? 'Chrome → tres puntos → Instalar app.' : 'Safari → Compartir → Agregar a pantalla de inicio.'}</p></div></main>` };
   }
   let h = head('Más', '', D.iglesia.nombre) + `<main>
     <div class="card links">${link('chispa', 'Jóvenes', 'Unión de Jóvenes', '#/jovenes')}${link('musica', 'Ministerio de Alabanza', 'Ensayos y lista del domingo', '#/alabanza')}${link('orar', 'Muro de oración', 'Pide oración y ora por otros', '#/muro')}</div>
