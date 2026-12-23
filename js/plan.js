@@ -25,7 +25,7 @@ const llano = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, 
 const CODIGO = new Map([...LIBROS, ...NT].map(([n, c]) => [llano(n), c]));
 export function citas(texto) {
   return String(texto || '').split(/\s+y\s+|;\s*/).map(t => {
-    const m = t.trim().match(/^(.+?)\s+(\d+)(?::(\d+(?:-\d+)?))?$/), cod = m && CODIGO.get(llano(m[1]));
+    const m = t.trim().replace(/[–—]/g, '-').match(/^(.+?)\s+(\d+)(?::(\d+(?:-\d+)?))?$/), cod = m && CODIGO.get(llano(m[1]));
     return { ref: t.trim(), url: cod ? `https://www.bible.com/es/bible/149/${cod}.${m[2]}${m[3] ? '.' + m[3] : ''}.RVR1960` : '', cap: cod ? `https://www.bible.com/es/bible/149/${cod}.${m[2]}.RVR1960` : '' };
   });
 }

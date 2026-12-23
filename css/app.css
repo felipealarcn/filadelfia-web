@@ -198,7 +198,8 @@ input[type=checkbox]{width:26px!important;height:26px;min-height:0;accent-color:
 .petition .t,.card>p,.verso blockquote{white-space:pre-line;overflow-wrap:anywhere}
 .lectura{padding:8px 0;align-items:center}
 .lectura .body>span{display:block}
-.cita{display:inline-block;padding:5px 14px 3px 0;font-weight:700;color:var(--accent);text-decoration:none}
+.lectura .body>.y{display:inline;font-size:.86rem}
+.cita{display:inline-block;padding:5px 4px 3px 0;font-weight:700;color:var(--accent);text-decoration:none}
 a.tag{text-decoration:none;padding:12px 16px}
 .verso cite a{font-family:var(--sans);font-weight:600;font-size:.88rem;color:var(--accent);margin-left:8px;padding:13px 4px;text-decoration:none;white-space:nowrap}
 
@@ -247,6 +248,7 @@ a.tag{text-decoration:none;padding:12px 16px}
 .devo h3{font-size:1.7rem}
 .devo .serif{font-size:1.55rem;line-height:1.1;margin:2px 0 12px}
 .devo .tag{margin-top:12px}
+.devo .btn.full{margin-top:14px}
 .devo .avance{margin:14px 0 4px}
 .lema{background:var(--azul);color:#fff;border-radius:20px;padding:34px 22px}
 .lema p{font-family:var(--serif);font-style:italic;font-size:2.7rem;line-height:1}
@@ -316,6 +318,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.track:focus-visible,
 .letra-grande .reunion{flex-wrap:wrap;gap:2px 12px}
 .letra-grande .reunion .when{flex-basis:100%}
 .letra-grande .grid2{grid-template-columns:1fr}
+.letra-grande .dir{font-size:1.15rem}
 .letra-grande .tile{min-height:140px}
 .letra-grande .seg{display:grid;grid-template-columns:1fr 1fr}
 .letra-grande .page-head h1{font-size:2.2rem}

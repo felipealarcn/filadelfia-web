@@ -42,7 +42,7 @@ function cl(d = new Date()) {
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return { y, m, d, wd: new Date(Date.UTC(y, m - 1, d)).getUTCDay() }; };
 const fechaLarga = s => { const x = parseISO(s); return `${DIAS[x.wd]} ${x.d} de ${MESES[x.m - 1]}`; };
 const diasHasta = iso => { const n = cl(), x = parseISO(iso); return Math.round((Date.UTC(x.y, x.m - 1, x.d) - Date.UTC(n.y, n.m - 1, n.d)) / 864e5); };
-const cuando = d => d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : d < 7 ? `En ${d} días` : d < 14 ? 'La próxima semana' : `En ${Math.round(d / 7)} semanas`;
+const cuando = d => d < 0 ? 'Empezó ayer' : d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : d < 7 ? `En ${d} días` : d < 14 ? 'La próxima semana' : `En ${Math.round(d / 7)} semanas`;
 const hhmm = (h, m) => String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
 const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
@@ -52,7 +52,8 @@ let D = null, ultimaCarga = 0;
 // Con ?revisar en la dirección, Inicio muestra la lista de lo que se saltó.
 let problemas = [];
 const fechaOk = s => { const t = typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) ? new Date(s + 'T00:00Z') : null; return !!t && !isNaN(t) && t.toISOString().startsWith(s); };
-const horaOk = v => { const m = /^\s*(\d{1,2})[:.h](\d\d)(?!\d)/.exec(v ?? ''); return m && +m[1] < 24 && +m[2] < 60 ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+// acepta 18:00, 18.00, 9:00, «18:00 hrs» y «6:00 pm»
+const horaOk = v => { const m = /^\s*(\d{1,2})[:.h](\d\d)\s*(?:h|hrs?\.?|([ap])\.?\s?m\.?)?\s*$/i.exec(v ?? ''); if (!m) return ''; let h = +m[1]; if (m[3]) { if (h < 1 || h > 12) return ''; h = h % 12 + (m[3].toLowerCase() === 'p' ? 12 : 0); } return h < 24 && +m[2] < 60 ? String(h).padStart(2, '0') + ':' + m[2] : ''; };
 function limpiar(d) {
   problemas = [];
   const mal = (k, x, q) => { problemas.push(`${k}: ${x?.titulo || x?.nombre || x?.reunion || x?.id || x?.fecha || 'sin nombre'} · ${q}`); return false; };
@@ -62,7 +63,7 @@ function limpiar(d) {
   for (const k of ['avisos', 'reuniones', 'cambios', 'eventos', 'predicas', 'muro', 'cumpleanos', 'versiculos', 'comisiones']) d[k] = lista(d[k]);
   d.iglesia = { direccion: '', redes: {}, ...d.iglesia };
   d.avisos = d.avisos.filter(a => !a.hasta || fechaOk(a.hasta) || mal('avisos', a, `«hasta» va como "2026-12-24"`));
-  d.reuniones = d.reuniones.map(x => conHora('reuniones', x)).filter(x => (x.hora && x.dia >= 0 && x.dia <= 6) || mal('reuniones', x, 'falta la hora o el día'));
+  d.reuniones = d.reuniones.map(x => ({ ...conHora('reuniones', x), dia: /^[0-6]$/.test(String(x.dia)) ? Number(x.dia) : -1 })).filter(x => (x.hora && x.dia >= 0) || mal('reuniones', x, 'falta la hora o el día'));
   d.cambios = d.cambios.filter(conFecha('cambios')).map(x => conHora('cambios', x)).filter(c => c.reunion === '*' || d.reuniones.some(r => r.id === c.reunion && r.dia === parseISO(c.fecha).wd) || mal('cambios', c, `no hay una reunión con ese id el ${fechaLarga(c.fecha)}`));
   d.eventos = d.eventos.filter(conFecha('eventos')).filter(x => x.titulo || mal('eventos', x, 'falta el título')).map((x, i) => ({ ...conHora('eventos', x), id: String(x.id || 'evento-' + i) }));
   d.predicas = d.predicas.filter(conFecha('predicas')).map(x => {
@@ -257,7 +258,7 @@ function vInicio() {
     <div class="row"><button class="btn small" data-a="guardar-verso" aria-pressed="${guardado}">${ic(guardado ? 'check' : 'marcador')}${guardado ? 'Guardado' : 'Guardar'}</button><button class="btn small" data-a="compartir-verso">${ic('compartir')}Enviar</button><button class="btn small" data-a="imagen:dia">${ic('imagen')}Imagen</button></div></section>`;
   html += titulo('Tu lugar') + `<div class="grid2">
     <a class="tile jov" href="#/jovenes"><img src="img/com/jovenes-blanco.png" alt="Filadelfia, Unión de Jóvenes" loading="lazy"><b>Jóvenes</b><small>${(j => j ? `${DIAS_PL[j.dia]} ${j.hora}` : 'Unión de Jóvenes')(D.reuniones.find(x => x.id === 'jovenes'))}</small></a>
-    <a class="tile ala" href="#/alabanza"><img src="img/com/alabanza-blanco.png" alt="Filadelfia, Ministerio de Alabanza" loading="lazy"><b>Alabanza</b><small>Ensayos y canciones</small></a></div>`;
+    <a class="tile ala" href="#/alabanza"><img src="img/com/alabanza-blanco.png" alt="Filadelfia, Ministerio de Alabanza" loading="lazy"><b>Alabanza</b><small>Ensayos y lista</small></a></div>`;
   const dv = D.jovenes.devocional, leidas = (ls.get('devocional', {})[dv?.titulo] || []).length;
   if (dv?.lecturas?.length) html += `<a class="card invita" href="#/jovenes"><span class="ic">${ic('chispa')}</span><div><b>${esc(dv.titulo)}</b><span>Devocional de jóvenes · ${leidas ? `${leidas} de ${dv.lecturas.length} lecturas` : `${dv.lecturas.length} lecturas cortas`}</span></div>${ic('ir')}</a>`;
   if (ev.length) html += titulo('Próximos eventos', '#/horarios/eventos', 'Ver todos') + `<div class="card list">${ev.map(filaEvento).join('')}</div>`;
@@ -427,14 +428,14 @@ function vNota(id = 'nueva') {
   const dv = id === 'devo' ? D.jovenes.devocional : null, liga = pred?.id || (dv ? 'devo-' + dv.titulo : '');
   const ya = ns.find(x => x.id === id || (liga && x.predica === liga));
   const n = { ...(ya || { id: uid(), fecha: pred?.fecha || cl().iso, titulo: pred?.titulo || dv?.titulo || '', predicador: pred?.predicador || '', pasaje: pred?.pasaje || dv?.pasaje || '', texto: '', predica: liga }) };
-  const nueva = !ya, clave = 'borrador.' + (ya ? ya.id : id), bor = ls.get(clave, null);
+  const nueva = !ya, clave = 'borrador.' + (ya ? ya.id : id === 'devo' && liga ? liga : id), bor = ls.get(clave, null);
   if (bor) Object.assign(n, bor);
   const h = head(nueva ? 'Nueva' : 'Editar', 'nota', '', '#/espacio/notas') + `<main><div class="card"><form data-f="nota" data-clave="${esc(clave)}"><input type="hidden" name="predica" value="${esc(n.predica || '')}"><input type="hidden" name="id" value="${esc(n.id)}"><input type="hidden" name="fecha" value="${esc(n.fecha)}">
     <label for="nt" style="margin-top:0">Título</label><input id="nt" name="titulo" value="${esc(n.titulo)}">
     <label for="nx">Notas</label><textarea id="nx" name="texto" style="min-height:240px" placeholder="¿Qué me dice Dios hoy?">${esc(n.texto)}</textarea>
     <button class="btn small" type="button" data-a="nota-guia">Ayúdame con preguntas</button>
     <label for="np">Pasaje</label><input id="np" name="pasaje" value="${esc(n.pasaje)}" placeholder="Ej: Filipenses 1:6">
-    <label for="nd">Predicador</label><input id="nd" name="predicador" value="${esc(n.predicador)}">
+    <label for="nd">Predicador</label><input id="nd" name="predicador" value="${esc(n.predicador)}" placeholder="Opcional">
     <div class="row"><button class="btn primary" type="submit">Guardar</button>${nueva ? '' : `<button class="btn" type="button" data-a="nota-share:${esc(n.id)}">Compartir</button><button class="btn danger" type="button" data-a="nota-del:${esc(n.id)}">Borrar</button>`}</div></form></div></main>`;
   return { html: h, after() { const f = $('form[data-f=nota]'); f?.addEventListener('input', () => ls.set(clave, Object.fromEntries(new FormData(f)))); } };
 }
@@ -453,12 +454,12 @@ function vMuro() {
 }
 
 // --- Jóvenes ---
-const enlaces = (texto, clase) => citas(texto).map(c => c.url ? `<a class="${clase}" href="${c.url}" target="_blank" rel="noopener">${esc(c.ref)}</a>` : `<b class="${clase}">${esc(c.ref)}</b>`).join(' ');
+const enlaces = (texto, clase) => citas(texto).map(c => c.url ? `<a class="${clase}" href="${c.url}" target="_blank" rel="noopener">${esc(c.ref)}</a>` : `<b class="${clase}">${esc(c.ref)}</b>`).join(' <span class="y">y</span> ');
 function vJovenes() {
   const j = D.jovenes, r = D.reuniones.find(x => x.id === 'jovenes'); const ev = eventosFuturos('jovenes');
   const dv = j.devocional, hechas = ls.get('devocional', {})[dv?.titulo] || [];
   let h = `<section class="hero" aria-label="Unión de Jóvenes"><a class="back" href="#/inicio">← Inicio</a><img class="logo" src="img/com/jovenes-blanco.png" alt="Filadelfia, Unión de Jóvenes"><h1>Unión de <em>Jóvenes</em></h1>
-    <div class="horas"><div><b>${r.hora}</b><span>${DIAS_PL[r.dia]}</span></div><div><b class="dir">San Pedro 352</b><span>La Florida</span></div></div><div class="row"><a class="btn claro" href="${mapa()}" target="_blank" rel="noopener">${ic('mapa')}Cómo llegar</a><button class="btn linea" data-a="invitar:jovenes">${ic('compartir')}Invitar</button></div></section>${demoBadge()}<main>`;
+    <div class="horas">${r ? `<div><b>${r.hora}</b><span>${DIAS_PL[r.dia]}</span></div>` : ''}<div><b class="dir">San Pedro 352</b><span>La Florida</span></div></div><div class="row"><a class="btn claro" href="${mapa()}" target="_blank" rel="noopener">${ic('mapa')}Cómo llegar</a><button class="btn linea" data-a="invitar:jovenes">${ic('compartir')}Invitar</button></div></section>${demoBadge()}<main>`;
   if (dv) h += titulo('Devocional de la semana') + `<div class="card devo"><h3>${esc(dv.titulo)}</h3><p class="serif">${esc(dv.acento)}</p><p class="muted">${esc(dv.resumen)}</p><p>${enlaces(dv.pasaje, 'tag')}</p>
     <p class="muted avance">${hechas.length ? `Llevas ${hechas.length} de ${dv.lecturas.length} lecturas` : 'Toca una cita para leerla y márcala al terminar'}</p><div class="list">${dv.lecturas.map((l, i) => `<div class="item lectura"><button class="chk${hechas.includes(i) ? ' on' : ''}" data-a="devo:${i}" aria-pressed="${hechas.includes(i)}" aria-label="Leí ${esc(l.ref)}">${hechas.includes(i) ? ic('check') : ''}</button><div class="body">${enlaces(l.ref, 'cita')}<span>${esc(l.para)}</span></div></div>`).join('')}</div><a class="btn full" href="#/espacio/nota/devo">${ic('lapiz')}${ls.get('notas', []).some(n => n.predica === 'devo-' + dv.titulo) ? 'Mi nota' : 'Anotar qué me dice Dios'}</a></div>`;
   if (j.pregunta) h += titulo('Para conversar') + `<div class="verso"><blockquote>${esc(j.pregunta)}</blockquote></div>`;
@@ -580,7 +581,7 @@ setInterval(alDia, 60000);
 const alturas = new Map(); let rutaAhora = location.hash, porEnlace = false;
 history.scrollRestoration = 'manual';
 window.addEventListener('scroll', () => alturas.set(rutaAhora, window.scrollY), { passive: true });
-document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (a && !a.matches('.back')) porEnlace = true; }, true);
+document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (a && !a.matches('.back') && a.getAttribute('href') !== location.hash) porEnlace = true; }, true);
 window.addEventListener('hashchange', () => {
   if (recargar) { location.reload(); return; }
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
@@ -599,7 +600,7 @@ document.addEventListener('click', e => {
     case 'pausar': pausado = !pausado; el.setAttribute('aria-pressed', pausado); el.innerHTML = ic(pausado ? 'play' : 'pausa'); break;
     case 'imagen': { const v = arg === 'dia' ? verso() : ls.get('versos', [])[+arg]; if (v) hojaImagen(v); break; }
     case 'copiar-direccion': navigator.clipboard.writeText(D.iglesia.direccion).then(() => toast('Dirección copiada'), () => toast(D.iglesia.direccion)); break;
-    case 'semanal': { const r = D.reuniones.find(x => x.id === arg), hoy = cl(); if (r) descargarICS({ id: 'semanal-' + r.id, titulo: `${r.nombre} · Filadelfia`, fecha: sumar(hoy.iso, (r.dia - hoy.wd + 7) % 7), hora: r.hora, lugar: r.online || D.iglesia.direccion, semanal: true, menos: D.cambios.filter(c => (c.suspendida || c.hora) && (c.reunion === r.id || c.reunion === '*') && parseISO(c.fecha).wd === r.dia).map(c => `${c.fecha.replace(/-/g, '')}T${r.hora.replace(':', '')}00`) }); break; }
+    case 'semanal': { const r = D.reuniones.find(x => x.id === arg), hoy = cl(); if (r) descargarICS({ id: 'semanal-' + r.id, titulo: `${r.nombre} · Filadelfia`, fecha: sumar(hoy.iso, (r.dia - hoy.wd + 7) % 7), hora: r.hora, lugar: r.online || D.iglesia.direccion, semanal: true, detalle: D.cambios.filter(c => !c.suspendida && c.hora && c.hora !== r.hora && (c.reunion === r.id || c.reunion === '*') && parseISO(c.fecha).wd === r.dia).map(c => `El ${fechaLarga(c.fecha).toLowerCase()} es a las ${c.hora}.`).join(' '), menos: D.cambios.filter(c => c.suspendida && (c.reunion === r.id || c.reunion === '*') && parseISO(c.fecha).wd === r.dia).map(c => `${c.fecha.replace(/-/g, '')}T${r.hora.replace(':', '')}00`) }); break; }
     case 'plan': { const g = ls.get('plan', null); if (g?.id !== arg) { if (g?.hechos?.length && !confirm('Se empezará un plan nuevo y el avance del actual se borrará. ¿Seguir?')) break; if (!ls.set('plan', { id: arg, hechos: [] })) break; } if (location.hash === '#/espacio/lectura') render(true); else location.hash = '#/espacio/lectura'; break; }
     case 'leido': case 'cap': { const g = ls.get('plan', null); if (!g) break; const s = new Set(g.hechos), i = +arg; if (a === 'cap' && s.has(i)) s.delete(i); else s.add(i); g.hechos = [...s]; const libro = el.closest('details')?.dataset.libro; if (libro) librosTocados.set(libro, true); if (ls.set('plan', g) && a === 'leido') toast('Leído'); render(); if (a === 'leido') $('[data-a^="leido:"]')?.focus({ preventScroll: true }); break; }
     case 'devo': { const t = D.jovenes.devocional.titulo, g = ls.get('devocional', {}), s = new Set(g[t] || []); s.has(+arg) ? s.delete(+arg) : s.add(+arg); ls.set('devocional', { ...g, [t]: [...s] }); render(); break; }
@@ -615,7 +616,7 @@ document.addEventListener('click', e => {
     case 'nota-guia': { const t = $('#nx'), g = ['¿Qué dice el pasaje?', '¿Qué me dice a mí?', '¿Qué voy a hacer esta semana?'].filter(q => !t.value.includes(q)); if (g.length) { t.value = (t.value.trim() ? t.value.trimEnd() + '\n\n' : '') + g.join('\n\n\n') + '\n'; t.dispatchEvent(new Event('input', { bubbles: true })); const p = t.value.indexOf(g[0]) + g[0].length + 1; t.focus(); t.setSelectionRange(p, p); } break; }
     case 'invitar': {
       const sitio = location.origin + location.pathname, j = D.reuniones.find(x => x.id === 'jovenes');
-      if (arg === 'jovenes') { compartir(`Te invito a la Unión de Jóvenes\n${DIAS_PL[j.dia]}, ${j.hora} h\n${D.iglesia.direccion}\n\n${sitio}#/jovenes`, 'Unión de Jóvenes'); break; }
+      if (arg === 'jovenes') { compartir(`Te invito a la Unión de Jóvenes\n${j ? `${DIAS_PL[j.dia]}, ${j.hora} h\n` : ''}${D.iglesia.direccion}\n\n${sitio}#/jovenes`, 'Unión de Jóvenes'); break; }
       const f = proximoDomingo(), a = reunionesEn(f).find(x => x.id === 'adoracion' && !x.suspendida);
       compartir(`Te invito a la Iglesia Bautista Filadelfia\n${a ? `${fechaLarga(f)}, ${a.hora} h\n` : ''}${D.iglesia.direccion}\n\n${sitio}#/visita`, 'Iglesia Bautista Filadelfia'); break;
     }

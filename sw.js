@@ -1,12 +1,12 @@
-const VERSION = 'fil-v22';
+const VERSION = 'fil-v23';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/plan.js', 'js/imagen.js', 'manifest.webmanifest', 'data/contenido.json',
   'img/logo-blanco.png', 'img/logo-azul.png', 'img/icon-192.png', 'img/portada.jpg', 'img/com/jovenes-blanco.png', 'img/com/alabanza-blanco.png',
   'fonts/Montserrat-Medium.woff2', 'fonts/Montserrat-SemiBold.woff2', 'fonts/InstrumentSerif-Italic.woff2', 'fonts/InstrumentSerif-Regular.woff2',
   'fonts/Bricolage-Condensada.woff2', 'fonts/Bricolage-SemiBold.woff2'];
 
-// Si algo del armazón no baja bien, la versión nueva no se instala y sigue la anterior completa.
+// Si algo del armazón no baja bien o el contenido está mal escrito, la versión nueva no se instala y sigue la anterior completa.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))).then(() => c.match('data/contenido.json')).then(r => r.json())).then(() => self.skipWaiting()));
 });
 // Otras apps comparten esta dirección: solo se borra lo propio y no se guarda nada de ellas.
 self.addEventListener('activate', e => {
