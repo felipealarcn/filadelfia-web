@@ -80,7 +80,7 @@ main{padding:16px 16px 0;display:flex;flex-direction:column;gap:14px;max-width:6
 .portada.corta h2{font-size:2.3rem}
 .portada.corta h2 em{display:inline;font-size:1.05em}
 .portada.corta .horas{margin-top:14px}
-.portada.foto::before{content:"";display:block;height:min(58vw,300px);background:url(../img/portada.jpg) center 62%/cover}
+.portada.foto::before{content:"";display:block;height:clamp(120px,min(52vw,25svh),300px);background:url(../img/portada.jpg) center 62%/cover}
 .portada .sobre{font-weight:600;font-size:.95rem;color:#CFE0F5}
 .portada h2{font-size:clamp(3rem,15.5vw,4.6rem);margin-top:4px;line-height:.88}
 .portada h2 em{display:block;font-size:.82em;line-height:1;margin-bottom:2px}

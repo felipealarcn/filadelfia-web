@@ -265,7 +265,7 @@ function filaEvento(e) {
   const x = parseISO(e.fecha); const col = AREA_COLOR[e.area] || AREA_COLOR.iglesia;
   return `<div class="item evento" style="--c:${col}"><div class="when"><b>${x.d}</b><small>${MESES[x.m - 1].slice(0, 3)}</small></div><div class="body">
     <b>${esc(e.titulo)} ${e.especial ? '<span class="tag">Especial</span>' : ''}</b><span>${diasHasta(e.fecha) < 14 ? '<b class="cuando">' + cuando(diasHasta(e.fecha)) + '</b> · ' : ''}${DIAS[x.wd]}${e.hora ? ' · ' + e.hora : ''}${e.lugar ? ' · ' + esc(e.lugar) : ''}</span>${e.detalle ? `<span style="display:block;margin-top:2px">${esc(e.detalle)}</span>` : ''}
-    <div class="row"><button class="btn small" data-a="ics:${esc(e.id)}">${ic('calendario')}Al calendario</button></div></div></div>`;
+    <div class="row"><button class="btn small" data-a="ics:${esc(e.id)}">${ic('calendario')}Al calendario</button><button class="btn small" data-a="compartir-evento:${esc(e.id)}">${ic('compartir')}Invitar</button></div></div></div>`;
 }
 
 const SEG_H = [['#/horarios', 'Semana'], ['#/horarios/eventos', 'Eventos'], ['#/horarios/turnos', 'Turnos'], ['#/horarios/cumples', 'Cumpleaños']];
@@ -552,6 +552,7 @@ document.addEventListener('click', e => {
     case 'compartir-guardado': { const v = ls.get('versos', [])[+arg]; if (v) compartir(`«${v.texto}»\n— ${v.ref} (RVR1960)`); break; }
     case 'quitar-verso': { const l = ls.get('versos', []); l.splice(+arg, 1); ls.set('versos', l); render(); break; }
     case 'ics': { const ev = D.eventos.find(x => x.id === arg); if (ev) descargarICS(ev); break; }
+    case 'compartir-evento': { const e = D.eventos.find(x => x.id === arg); if (e) compartir(`${e.titulo}\n${fechaLarga(e.fecha)}${e.hora ? ', ' + e.hora + ' h' : ''}\n${e.lugar || D.iglesia.direccion}${e.detalle ? '\n\n' + e.detalle : ''}\n\nIglesia Bautista Filadelfia`, e.titulo); break; }
     case 'video': { const box = el.closest('.video'); box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(arg)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Video"></iframe>`; break; }
     case 'nota-del': { if (confirm('¿Borrar esta nota?')) { ls.del('borrador.' + arg); ls.set('notas', ls.get('notas', []).filter(n => n.id !== arg)); location.hash = '#/espacio/notas'; } break; }
     case 'nota-share': { const n = ls.get('notas', []).find(x => x.id === arg); if (n) compartir(`${n.titulo}\n${[n.pasaje, n.predicador].filter(Boolean).join(' · ')}\n\n${n.texto}`, n.titulo); break; }
