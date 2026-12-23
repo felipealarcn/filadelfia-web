@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Filadelfia</title>
 <meta name="description" content="Iglesia Bautista Filadelfia de La Florida">
@@ -24,6 +25,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="fonts/Bricolage-Condensada.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/Montserrat-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Montserrat-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/plan.js">
+<link rel="modulepreload" href="js/imagen.js">
+<link rel="preload" href="data/contenido.json" as="fetch" crossorigin>
+<link rel="preload" href="img/portada-m.jpg" as="image" media="(max-width:759px)" fetchpriority="high">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>

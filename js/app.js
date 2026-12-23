@@ -43,7 +43,6 @@ const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return { y, 
 const fechaLarga = s => { const x = parseISO(s); return `${DIAS[x.wd]} ${x.d} de ${MESES[x.m - 1]}`; };
 const diasHasta = iso => { const n = cl(), x = parseISO(iso); return Math.round((Date.UTC(x.y, x.m - 1, x.d) - Date.UTC(n.y, n.m - 1, n.d)) / 864e5); };
 const cuando = d => d < 0 ? 'Empezó ayer' : d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : d < 7 ? `En ${d} días` : d < 14 ? 'La próxima semana' : `En ${Math.round(d / 7)} semanas`;
-const hhmm = (h, m) => String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
 const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
 // ---------- datos ----------
@@ -61,7 +60,9 @@ function limpiar(d) {
   const conHora = (k, x) => { const hora = horaOk(x.hora); if (x.hora && !hora) mal(k, x, `la hora «${x.hora}» va como "18:00"`); return { ...x, hora }; };
   const conFecha = k => x => fechaOk(x.fecha) || mal(k, x, `la fecha «${x.fecha ?? ''}» va como "2026-12-24"`);
   for (const k of ['avisos', 'reuniones', 'cambios', 'eventos', 'predicas', 'muro', 'cumpleanos', 'versiculos', 'comisiones']) d[k] = lista(d[k]);
-  d.iglesia = { direccion: '', redes: {}, ...d.iglesia };
+  d.iglesia = { direccion: '', ...d.iglesia, lat: Number(d.iglesia?.lat) || 0, lon: Number(d.iglesia?.lon) || 0 };
+  d.iglesia.redes = Object.fromEntries(Object.entries(d.iglesia.redes || {}).filter(([k, u]) => /^https:\/\//.test(u) || (u && mal('redes', { id: k }, 'el enlace debe empezar con https://'))));
+  d.comisiones = d.comisiones.map(c => ({ ...c, color: /^#[0-9a-f]{3,8}$/i.test(c.color) ? c.color : '#83AADE' }));
   d.avisos = d.avisos.filter(a => !a.hasta || fechaOk(a.hasta) || mal('avisos', a, `«hasta» va como "2026-12-24"`));
   d.reuniones = d.reuniones.map(x => ({ ...conHora('reuniones', x), dia: /^[0-6]$/.test(String(x.dia)) ? Number(x.dia) : -1 })).filter(x => (x.hora && x.dia >= 0) || mal('reuniones', x, 'falta la hora o el día'));
   d.cambios = d.cambios.filter(conFecha('cambios')).map(x => conHora('cambios', x)).filter(c => c.reunion === '*' || d.reuniones.some(r => r.id === c.reunion && r.dia === parseISO(c.fecha).wd) || mal('cambios', c, `no hay una reunión con ese id el ${fechaLarga(c.fecha)}`));
@@ -74,7 +75,7 @@ function limpiar(d) {
   d.muro = d.muro.filter(conFecha('muro')).map((x, i) => ({ ...x, id: String(x.id || x.fecha + '-' + i) }));
   d.cumpleanos = d.cumpleanos.filter(x => (x.mes >= 1 && x.mes <= 12 && x.dia >= 1 && x.dia <= 31) || mal('cumpleanos', x, 'falta el día o el mes'));
   d.turnos = { roles: Array.isArray(d.turnos?.roles) ? d.turnos.roles : [], semanas: lista(d.turnos?.semanas).filter(conFecha('turnos')) };
-  d.alabanza = { ...d.alabanza, ensayos: lista(d.alabanza?.ensayos), domingo: { ...d.alabanza?.domingo, canciones: Array.isArray(d.alabanza?.domingo?.canciones) ? d.alabanza.domingo.canciones : [] } };
+  d.alabanza = { ...d.alabanza, ensayos: lista(d.alabanza?.ensayos).map(x => ({ ...conHora('ensayos', x), fin: horaOk(x.fin) })).filter(x => (x.hora && DIAS[x.dia]) || mal('ensayos', x, 'falta la hora o el día')), domingo: { ...d.alabanza?.domingo, canciones: Array.isArray(d.alabanza?.domingo?.canciones) ? d.alabanza.domingo.canciones : [] } };
   if (d.alabanza.domingo.fecha && !fechaOk(d.alabanza.domingo.fecha)) { mal('alabanza', d.alabanza.domingo, 'la fecha de la lista está mal escrita'); d.alabanza.domingo = { canciones: [] }; }
   const dv = d.jovenes?.devocional;
   d.jovenes = { ...d.jovenes, devocional: dv?.titulo ? { ...dv, lecturas: lista(dv.lecturas) } : null };
@@ -226,7 +227,7 @@ function tarjetaPredica(p, grande) {
   const x = parseISO(p.fecha), sub = `${p.titulo.includes(`${x.d} de ${MESES[x.m - 1]}`) ? DIAS[x.wd] : fechaLarga(p.fecha)}${p.predicador ? ' · ' + p.predicador : ''}${p.pasaje ? ' · ' + p.pasaje : ''}`;
   const mini = `https://i.ytimg.com/vi/${encodeURIComponent(p.youtube)}/hqdefault.jpg`, tiene = ls.get('notas', []).some(n => n.predica === p.id);
   const notas = `<a class="btn small" href="#/espacio/nota/de-${esc(p.id)}">${tiene ? 'Mis notas' : 'Tomar notas'}</a>`;
-  if (grande) return `<div class="card predica"><div class="video"><button data-a="video:${esc(p.youtube)}" aria-label="Ver ${esc(p.titulo)}" style="background-image:url(${mini})"><span>${ic('play')}</span></button></div><h3 aria-level="2">${esc(p.titulo)}</h3><p class="muted">${esc(sub)}</p><div class="row">${notas}<a class="btn small" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener">Abrir en YouTube</a></div></div>`;
+  if (grande) return `<div class="card predica"><div class="video"><button data-a="video:${esc(p.youtube)}" aria-label="Ver ${esc(p.titulo)}"><img src="${mini}" alt="" referrerpolicy="no-referrer"><span>${ic('play')}</span></button></div><h3 aria-level="2">${esc(p.titulo)}</h3><p class="muted">${esc(sub)}</p><div class="row">${notas}<a class="btn small" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener">Abrir en YouTube</a></div></div>`;
   const quien = [p.predicador, p.pasaje].filter(Boolean).join(' · ');
   return `<div class="item mini evento"><div class="when"><b>${x.d}</b><small>${MESES[x.m - 1].slice(0, 3)}</small></div><div class="body"><a class="ver" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener">${esc(p.titulo)}</a>${quien ? `<span>${esc(quien)}</span>` : ''}<a class="mas" href="#/espacio/nota/de-${esc(p.id)}">${tiene ? 'Mis notas' : 'Tomar notas'}</a></div><a class="redondo" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener" aria-label="Ver ${esc(p.titulo)} en YouTube">${ic('play')}</a></div>`;
 }
@@ -503,7 +504,7 @@ const OFR = { banco: 'Banco', tipo: 'Tipo de cuenta', numero: 'Número de cuenta
 function vMas(sub) {
   const R = D.iglesia.redes, o = D.iglesia.ofrendas; const tieneOfr = o && (o.numero || o.banco);
   if (sub === 'nosotros') {
-    return { html: head('Quiénes', 'somos', '', '#/mas') + `<main><section class="lema"><p>${esc(D.iglesia.lema)}</p><span>Iglesia Bautista · La Florida · desde ${D.iglesia.fundacion}</span></section>
+    return { html: head('Quiénes', 'somos', '', '#/mas') + `<main><section class="lema"><p>${esc(D.iglesia.lema)}</p><span>Iglesia Bautista · La Florida · desde ${esc(D.iglesia.fundacion)}</span></section>
       <p class="intro">Somos una iglesia bautista en La Florida, Santiago. Nos reunimos en ${esc(D.iglesia.direccion.split(',')[0])}.</p>
       ${titulo('Comisiones')}<div class="card list">${D.comisiones.map(c => `<div class="item reunion" style="--c:${c.color}"><div class="body"><b>${esc(c.nombre)}</b><span>${esc(c.detalle)}</span></div>${LOGO_COM[c.nombre] ? `<img class="lcom" src="img/com/${LOGO_COM[c.nombre]}-${esOscuro() ? 'blanco' : 'azul'}.png" alt="" loading="lazy">` : ''}</div>`).join('')}</div><a class="btn full primary" href="#/visita">Quiero visitarlos</a></main>` };
   }
@@ -521,7 +522,7 @@ function vMas(sub) {
         ? '<li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> (cuadrado con flecha).</li><li>Elige <b>Agregar a pantalla de inicio</b>.</li><li>Toca <b>Agregar</b>. Listo: aparece el ícono de Filadelfia.</li>'
         : !android ? '<li>Abre esta página en <b>Chrome</b> o <b>Edge</b>.</li><li>Busca el ícono de <b>instalar</b> al final de la barra de direcciones.</li><li>Confirma. Listo.</li>'
         : '<li>Abre esta página en <b>Chrome</b>.</li><li>Toca los <b>tres puntos</b> arriba a la derecha.</li><li>Elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.</li><li>Confirma. Listo.</li>'}</ol></div>
-      <div class="card" style="text-align:center"><h3 aria-level="2">Compártela</h3><img class="qr" src="img/qr.png" alt="Código QR de la app" onerror="this.remove()"><p class="muted">La otra persona apunta la cámara de su teléfono aquí.</p></div>
+      <div class="card" style="text-align:center"><h3 aria-level="2">Compártela</h3><img class="qr" src="img/qr.png" alt="Código QR de la app"><p class="muted">La otra persona apunta la cámara de su teléfono aquí.</p></div>
       <div class="card"><h3 aria-level="2">${ios ? 'En Android' : 'En iPhone'}</h3><p class="muted">${ios ? 'Chrome → tres puntos → Instalar app.' : 'Safari → Compartir → Agregar a pantalla de inicio.'}</p></div></main>` };
   }
   let h = head('Más', '', D.iglesia.nombre) + `<main>
@@ -641,7 +642,7 @@ document.addEventListener('submit', e => {
   if (f.dataset.f === 'muro') {
     if (!d.texto.trim()) { toast('Escribe tu petición'); return; }
     const txt = `Petición de oración${d.anon ? ' (sin nombre)' : ''}:\n${d.texto.trim()}`, url = wa(txt);
-    if (url) { window.open(url, '_blank'); f.reset(); return; }
+    if (url) { window.open(url, '_blank', 'noopener'); f.reset(); return; }
     compartir(txt, 'Petición de oración').then(r => { if (r) f.reset(); if (r === 'copiado') toast('Copiada: pégala en el grupo de oración'); });   // si se cancela, el texto se conserva
   }
 });
@@ -687,14 +688,14 @@ async function recuperarCopia(f) {
   // se junta con lo que ya hay: nunca borra lo del teléfono. Todo se revisa, porque el archivo pudo cambiar.
   const txt = v => typeof v === 'string' ? v.slice(0, 50000) : '';
   const esFecha = f => { const t = typeof f === 'string' && /^\d{4}-\d\d-\d\d$/.test(f) ? new Date(f + 'T00:00Z') : null; return !!t && !isNaN(t) && t.toISOString().slice(0, 10) === f; };
-  const base = x => /^[\w-]{1,40}$/.test(x.id) && esFecha(x.fecha);
+  const base = x => typeof x.id === 'string' && /^[\w-]{1,40}$/.test(x.id) && esFecha(x.fecha);
   const juntar = (k, id, limpiar) => { const l = ls.get(k, []), ids = new Set(l.map(x => x[id])); return ls.set(k, [...l, ...lista(k).map(limpiar).filter(x => x && !ids.has(x[id]))]); };
   let bien = juntar('notas', 'id', x => base(x) && { id: x.id, fecha: x.fecha, titulo: txt(x.titulo), pasaje: txt(x.pasaje), predicador: txt(x.predicador), texto: txt(x.texto), predica: txt(x.predica) });
   bien = juntar('oracion', 'id', x => base(x) && { id: x.id, fecha: x.fecha, texto: txt(x.texto), cat: txt(x.cat), resp: esFecha(x.resp) ? x.resp : null }) && bien;
   bien = juntar('versos', 'ref', x => txt(x.ref) && txt(x.texto) && { ref: txt(x.ref), texto: txt(x.texto) }) && bien;
   if (Array.isArray(d.orando)) bien = ls.set('orando', [...new Set([...ls.get('orando', []), ...d.orando.filter(x => typeof x === 'string')])]) && bien;
   const enteros = l => Array.isArray(l) ? l.filter(n => Number.isInteger(n) && n >= 0 && n < 400) : [];
-  if (d.devocional && typeof d.devocional === 'object') { const g = ls.get('devocional', {}); for (const [t, l] of Object.entries(d.devocional)) g[t] = [...new Set([...(g[t] || []), ...enteros(l)])]; bien = ls.set('devocional', g) && bien; }
+  if (d.devocional && typeof d.devocional === 'object') { const g = ls.get('devocional', {}); for (const [t, l] of Object.entries(d.devocional)) if (t !== '__proto__') g[t] = [...new Set([...(Object.hasOwn(g, t) ? g[t] : []), ...enteros(l)])]; bien = ls.set('devocional', g) && bien; }
   const mio = ls.get('plan', null), plan = d.plan && PLANES.find(p => p.id === d.plan.id);
   if (plan && (!mio || mio.id === plan.id || !mio.hechos?.length)) { const tope = capitulos(plan).length; bien = ls.set('plan', { id: plan.id, hechos: [...new Set([...(mio?.id === plan.id ? mio.hechos : []), ...enteros(d.plan.hechos).filter(n => n < tope)])] }) && bien; }
   if (bien) toast('Copia recuperada');
@@ -710,10 +711,14 @@ applyCfg();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { applyCfg(); if (D && cfg.tema === 'auto' && !$('#app iframe')) render(); });
 cargar().then(() => render(), e => {
   const red = !(e instanceof SyntaxError);
-  $('#app').innerHTML = `<main><div class="card"><div class="empty"><span class="serif">${red ? 'Sin conexión' : 'Estamos actualizando'}</span>${red ? 'Revisa tu internet y vuelve a intentarlo.' : 'Vuelve a intentarlo en unos minutos.'}<div class="row" style="justify-content:center"><button class="btn primary" onclick="location.reload()">Reintentar</button></div></div></div></main>`;
+  $('#app').innerHTML = `<main><div class="card"><div class="empty"><span class="serif">${red ? 'Sin conexión' : 'Estamos actualizando'}</span>${red ? 'Revisa tu internet y vuelve a intentarlo.' : 'Vuelve a intentarlo en unos minutos.'}<div class="row" style="justify-content:center"><button class="btn primary">Reintentar</button></div></div></div></main>`;
+  $('#app button').addEventListener('click', () => location.reload());
 });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   const tenia = !!navigator.serviceWorker.controller; let recargado = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tenia && !recargado) { recargado = true; if (ocupado()) recargar = true; else location.reload(); } });
-  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { });
+  // En la primera visita espera, para no competir con lo que la persona está viendo cargar.
+  const registrar = () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { });
+  const luego = () => setTimeout(registrar, 3000);
+  if (tenia) registrar(); else if (document.readyState === 'complete') luego(); else window.addEventListener('load', luego);
 }

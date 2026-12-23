@@ -35,3 +35,7 @@ Subir el número de `VERSION` en `sw.js` y agregar ahí los archivos nuevos del 
 
 ## Aspecto
 El de los afiches: crema plano, Bricolage condensada en mayúsculas con una palabra en Instrument Serif cursiva, horas grandes en dos columnas. Sin sombras ni difuminados. `img/portada.jpg` es la foto de la congregación usada en el afiche de la Avanzada.
+
+**Portada:** `img/portada.jpg` (pantallas anchas) y `img/portada-m.jpg` (teléfonos, 900 px, más liviana). Si se cambia la foto, cambiar las dos.
+
+**Seguridad:** `index.html` trae una regla (Content-Security-Policy) que solo deja cargar cosas de la propia app y de YouTube. Si algún día se usa otro servicio, hay que agregarlo ahí. No usar `onclick=` ni `onerror=` dentro del HTML: quedan bloqueados.
