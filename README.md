@@ -16,6 +16,8 @@ Todo está en `data/contenido.json`. Se edita, se sube a GitHub y la app se actu
 - `alabanza`: `ensayos` y `domingo` (`fecha` y `canciones`; la lista se oculta cuando pasa la fecha). `jovenes`: `devocional` (con `lecturas`: `{ref, para}`; las citas se enlazan solas a la Biblia) y `pregunta`.
 - `iglesia.whatsapp`, `correo` y `ofrendas`: vacíos a propósito. Al completarlos aparecen los botones.
 
+- `misiones`: `titulo`, `acento`, `anio`, `destino`, `fechas` (texto libre, por ejemplo `"Del 8 al 15 de febrero"`; vacío dice «Fecha por confirmar»), `resumen`, `pasos` (`{fecha, titulo, lugar, detalle}`) y `versiculo`. Los eventos con `"area": "misiones"` salen también en esa zona.
+
 **Después de editar, abrir la app con `?revisar`**: Inicio dice si algo quedó mal escrito (una fecha, una hora, un `id` que no existe). Lo que está mal se salta y el resto de la app sigue funcionando. Las fechas van como `2026-12-24` y las horas como `18:00`.
 
 `?demo` en la dirección carga datos de ejemplo (`data/demo.json`) para ver cómo queda.

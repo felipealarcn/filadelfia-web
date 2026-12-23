@@ -159,6 +159,19 @@
       "youtube": "_ku9Ie_mMc4"
     }
   ],
+  "misiones": {
+    "titulo": "Avanzada",
+    "acento": "Misionera",
+    "anio": "2027",
+    "destino": "Chiloé",
+    "fechas": "",
+    "resumen": "La Avanzada Misionera es nuestra salida para compartir el evangelio. En 2027 vamos a Chiloé.",
+    "pasos": [
+      { "fecha": "2026-12-14", "titulo": "Taller de Evangelismo y Misiones", "lugar": "Lunes 14 y martes 15, 21:00, por Zoom", "detalle": "Con el misionero Max Brito de Jesús. Obligatorio para quienes van a Chiloé" },
+      { "fecha": "2026-12-19", "titulo": "Apoyo a Misión Bautista Genezaret", "lugar": "Sábado 19, desde las 15:00, en La Pintana", "detalle": "Para poner en práctica lo que haremos en Chiloé" }
+    ],
+    "versiculo": { "ref": "Mateo 4:19", "texto": "Venid en pos de mí, y os haré pescadores de hombres." }
+  },
   "jovenes": {
     "devocional": {
       "titulo": "Katartizo",

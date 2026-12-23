@@ -148,6 +148,8 @@ label.btn{margin:0}
 .tile small{font-size:.85rem;margin-top:6px}
 .tile.jov{background:var(--noche);border-color:var(--line)}
 .tile.jov b{color:var(--naranja)}
+.tile.mis{grid-column:1/-1;min-height:132px;background:var(--card);border-color:var(--line);color:var(--ink)}
+.tile.mis b{color:var(--accent)}
 
 /* Listas */
 .list{display:flex;flex-direction:column}
@@ -237,6 +239,7 @@ a.tag{text-decoration:none;padding:12px 16px}
 /* Enlaces */
 .linkrow{width:100%;display:flex;align-items:center;gap:14px;padding:13px 0;border:0;border-top:1px solid var(--line);background:none;text-decoration:none;text-align:left}
 .linkrow:first-child{border-top:0}
+.linkrow>div{min-width:0;overflow-wrap:anywhere}
 .linkrow b{display:block;font-weight:600;line-height:1.3}
 .linkrow div span{font-size:.86rem;color:var(--ink2)}
 
@@ -248,6 +251,9 @@ a.tag{text-decoration:none;padding:12px 16px}
 .hero h1{font-size:clamp(3rem,15vw,4.4rem);margin-top:26px}
 .hero h1 em{color:var(--naranja);display:block;font-size:1.15em;line-height:.9}
 .hero .horas b{color:var(--naranja)}
+.hero.mis{background:var(--azul)}
+.hero.mis h1{font-size:min(15vw,4.4rem)}
+.hero.mis h1 em,.hero.mis .horas b{color:#fff}
 .devo h3{font-size:1.7rem}
 .devo .serif{font-size:1.55rem;line-height:1.1;margin:2px 0 12px}
 .devo .tag{margin-top:12px}
