@@ -1,4 +1,4 @@
-const VERSION = 'fil-v18';
+const VERSION = 'fil-v19';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'manifest.webmanifest',
   'img/logo-blanco.png', 'img/logo-azul.png', 'img/cruz-blanca.png', 'img/cruz-azul.png', 'img/icon-192.png', 'img/qr.png', 'img/avisos/culto-domingo-13dic.jpg', 'img/avisos/taller-evangelismo.jpg', 'img/avisos/avanzada-misionera.jpg', 'img/avisos/velada-fe.jpg',
   'fonts/Montserrat-Light.woff2', 'fonts/Montserrat-Medium.woff2', 'fonts/Montserrat-SemiBold.woff2', 'fonts/Montserrat-ExtraBold.woff2',
@@ -7,8 +7,9 @@ const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'manifest.webmani
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => fetch(new Request(u, { cache: 'reload' })).then(r => c.put(u, r))))).then(() => self.skipWaiting()));
 });
+// Otras apps comparten esta dirección: solo se borra lo propio y no se guarda nada de ellas.
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k.startsWith('fil-v')).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;

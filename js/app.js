@@ -328,6 +328,8 @@ function vJovenes() {
 }
 
 // --- Alabanza ---
+// Es otra app, con su propia instalación: aquí solo va el enlace.
+const APP_ALABANZA = 'https://felipealarcn.github.io/cancionero-filadelfia/';
 function vAlabanza() {
   const a = D.alabanza; const n = cl();
   let h = head('Ministerio de', 'Alabanza', 'Ensayos y lista del domingo', '#/inicio') + demoBadge() + `<main>`;
@@ -338,7 +340,7 @@ function vAlabanza() {
     : `<div class="card">${empty('Aún no hay lista', 'Se publicará durante la semana.')}</div>`);
   const roles = (D.turnos.semanas || []).filter(x => x.fecha >= n.iso).sort((x, y) => x.fecha.localeCompare(y.fecha))[0];
   if (roles?.asignaciones?.Alabanza) h += `<div class="section-title">Turno de alabanza</div><div class="card"><b>${fechaLarga(roles.fecha)}</b><p class="muted">${esc(roles.asignaciones.Alabanza)}</p></div>`;
-  h += `<div class="card" style="border:1.5px dashed var(--line);box-shadow:none"><h3>Cancionero</h3><p class="muted">Letras y acordes con tono ajustable. Próximamente.</p></div>`;
+  h += `<div class="section-title">Para el equipo</div><div class="card" style="padding:4px 16px">${link('♫', 'Ministerio de Alabanza y Adoración', 'Canciones, acordes y servicios · se abre aparte', APP_ALABANZA, 1)}</div>`;
   return { html: h + '</main>' };
 }
 
