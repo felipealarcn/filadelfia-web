@@ -181,9 +181,10 @@ function semana() {
 }
 function domingo(conFoto) {
   const f = proximoDomingo(), esHoy = f === cl().iso, x = parseISO(f), rs = reunionesEn(f).filter(r => !r.suspendida && mins(r.hora) >= 600).slice(0, 2);
-  const horas = `<div class="horas">${rs.map(r => `<div><b>${r.hora}</b><span>${esc(r.nombre)}</span></div>`).join('')}</div>`;
+  const sin = !reunionesEn(f).some(r => !r.suspendida), nota = sin && reunionesEn(f)[0]?.nota;
+  const horas = sin ? `<p class="aviso-sin">${esc(nota || 'No habrá reunión este día')}</p>` : `<div class="horas">${rs.map(r => `<div><b>${r.hora}</b><span>${esc(r.nombre)}</span></div>`).join('')}</div>`;
   const botones = `<div class="row"><a class="btn claro" href="${mapa()}" target="_blank" rel="noopener">${ic('mapa')}Cómo llegar</a><a class="btn linea" href="#/visita">Es mi primera vez</a></div>`;
-  return `<section class="portada${conFoto ? ' foto' : ' corta'}"><div class="dentro"><p class="sobre">${DIAS[x.wd]} ${x.d} de ${MESES[x.m - 1]}</p><h2><em>${esHoy ? 'Hoy' : 'Este domingo'}</em> nos vemos</h2>${horas}${botones}</div></section>`;
+  return `<section class="portada${conFoto ? ' foto' : ' corta'}"><div class="dentro"><p class="sobre">${DIAS[x.wd]} ${x.d} de ${MESES[x.m - 1]}</p><h2><em>${esHoy ? 'Hoy' : 'Este domingo'}</em> ${sin ? 'no hay reunión' : 'nos vemos'}</h2>${horas}${botones}</div></section>`;
 }
 function tarjetaPredica(p, grande) {
   const x = parseISO(p.fecha), sub = `${p.titulo.includes(`${x.d} de ${MESES[x.m - 1]}`) ? DIAS[x.wd] : fechaLarga(p.fecha)}${p.predicador ? ' · ' + p.predicador : ''}${p.pasaje ? ' · ' + p.pasaje : ''}`;
@@ -201,7 +202,7 @@ function vInicio() {
   const ev = eventosFuturos().slice(0, 3);
   const avisos = D.avisos.filter(a => !a.hasta || a.hasta >= n.iso);
   const TONO = { azul: ['#2260ad', 'blanco'], dorado: ['#f3cc7a', 'azul'], naranja: ['#f5a553', 'azul'], rojo: ['#b93033', 'blanco'] };
-  let html = `<header class="topbar"><h1><img src="img/${esOscuro() ? 'logo-blanco' : 'logo-azul'}.png" alt="Iglesia Bautista Filadelfia" width="122" height="32"></h1><span>${DIAS[n.wd]} ${n.d} de ${MESES[n.m - 1]}</span></header>`;
+  let html = `<header class="topbar"><h1><img src="img/${esOscuro() ? 'logo-blanco' : 'logo-azul'}.png" alt="Iglesia Bautista Filadelfia" width="122" height="32"></h1><span>${cfg.tam >= 20 ? `${DIAS_CORTO[n.wd]} ${n.d} ${MESES[n.m - 1].slice(0, 3)}` : `${DIAS[n.wd]} ${n.d} de ${MESES[n.m - 1]}`}</span></header>`;
   if (avisos.length) {
     html += `<section class="slides" id="slides" role="region" aria-roledescription="carrusel" aria-label="Avisos"><div class="track" id="track" tabindex="0">${avisos.map((a, i) => {
       const g = `role="group" aria-roledescription="diapositiva" aria-label="${i + 1} de ${avisos.length}"`;
@@ -514,6 +515,7 @@ function render(irArriba = false) {
   clearInterval(autoTimer); quitarResize?.(); quitarResize = null; const y = window.scrollY;
   $('#app').innerHTML = v.html; tabbar(tab); document.documentElement.style.setProperty('--tabh', $('#tabbar').offsetHeight + 'px'); v.after?.();
   for (const [id, val] of campos) { const x = document.getElementById(id); if (x) { if (x.type === 'checkbox') x.checked = val; else x.value = val; } }
+  $('#buscar')?.dispatchEvent(new Event('input'));
   if ($('.dias')) $('.dias').scrollLeft = tira;
   const t = $('#app h1'); document.title = p === 'inicio' || !parts[0] || !t?.textContent ? 'Filadelfia' : `${t.textContent.trim()} · Filadelfia`;
   window.scrollTo(0, nueva ? 0 : y);   // solo sube al cambiar de pantalla; al tocar un botón se queda donde estaba
@@ -543,7 +545,7 @@ document.addEventListener('click', e => {
     case 'semanal': { const r = D.reuniones.find(x => x.id === arg), hoy = cl(); if (r) descargarICS({ id: 'semanal-' + r.id, titulo: `${r.nombre} · Filadelfia`, fecha: sumar(hoy.iso, (r.dia - hoy.wd + 7) % 7), hora: r.hora, lugar: r.online || D.iglesia.direccion, semanal: true }); break; }
     case 'plan': { const g = ls.get('plan', null); if (g?.id !== arg) { if (g?.hechos?.length && !confirm('Se empezará un plan nuevo y el avance del actual se borrará. ¿Seguir?')) break; if (!ls.set('plan', { id: arg, hechos: [] })) break; } if (location.hash === '#/espacio/lectura') render(true); else location.hash = '#/espacio/lectura'; break; }
     case 'leido': case 'cap': { const g = ls.get('plan', null); if (!g) break; const s = new Set(g.hechos), i = +arg; if (a === 'cap' && s.has(i)) s.delete(i); else s.add(i); g.hechos = [...s]; if (ls.set('plan', g) && a === 'leido') toast('Leído'); render(); break; }
-    case 'devo': { const t = D.jovenes.devocional.titulo, g = ls.get('devocional', {}), s = new Set(g[t] || []); s.has(+arg) ? s.delete(+arg) : s.add(+arg); ls.set('devocional', { [t]: [...s] }); render(); break; }
+    case 'devo': { const t = D.jovenes.devocional.titulo, g = ls.get('devocional', {}), s = new Set(g[t] || []); s.has(+arg) ? s.delete(+arg) : s.add(+arg); ls.set('devocional', { ...g, [t]: [...s] }); render(); break; }
     case 'copia-guardar': guardarCopia(); break;
     case 'guardar-verso': { const v = verso(), l = ls.get('versos', []); if (!l.some(x => x.ref === v.ref)) { l.unshift(v); if (ls.set('versos', l)) toast('Guardado en Mi espacio'); } else { ls.set('versos', l.filter(x => x.ref !== v.ref)); toast('Quitado de tus versículos'); } render(); break; }
     case 'compartir-verso': { const v = verso(); compartir(`«${v.texto}»\n— ${v.ref} (RVR1960)\n\nIglesia Bautista Filadelfia`); break; }
@@ -616,11 +618,19 @@ async function recuperarCopia(f) {
   let c; try { c = JSON.parse(await f.text()); } catch { }
   const d = c?.datos, lista = k => Array.isArray(d[k]) ? d[k].filter(x => x && typeof x === 'object') : [];
   if (c?.app !== 'filadelfia' || !d) { toast('Ese archivo no es una copia de esta app'); return; }
-  // se junta con lo que ya hay: nunca borra lo del teléfono
-  const juntar = (k, id, vale) => { const l = ls.get(k, []), ids = new Set(l.map(x => x[id])); return ls.set(k, [...l, ...lista(k).filter(x => vale(x) && !ids.has(x[id]))]); };
-  const fecha = x => /^\d{4}-\d\d-\d\d$/.test(x.fecha), idOk = x => /^[\w-]{1,40}$/.test(x.id);
-  let bien = juntar('notas', 'id', x => idOk(x) && fecha(x)) && juntar('oracion', 'id', x => idOk(x) && fecha(x) && (!x.resp || /^\d{4}-\d\d-\d\d$/.test(x.resp))) && juntar('versos', 'ref', x => x.ref && x.texto);
-  if (d.plan && !ls.get('plan', null) && PLANES.some(p => p.id === d.plan.id) && Array.isArray(d.plan.hechos)) bien = ls.set('plan', { id: d.plan.id, hechos: d.plan.hechos.filter(Number.isInteger) }) && bien;
+  // se junta con lo que ya hay: nunca borra lo del teléfono. Todo se revisa, porque el archivo pudo cambiar.
+  const txt = v => typeof v === 'string' ? v.slice(0, 50000) : '';
+  const esFecha = f => { const t = typeof f === 'string' && /^\d{4}-\d\d-\d\d$/.test(f) ? new Date(f + 'T00:00Z') : null; return !!t && !isNaN(t) && t.toISOString().slice(0, 10) === f; };
+  const base = x => /^[\w-]{1,40}$/.test(x.id) && esFecha(x.fecha);
+  const juntar = (k, id, limpiar) => { const l = ls.get(k, []), ids = new Set(l.map(x => x[id])); return ls.set(k, [...l, ...lista(k).map(limpiar).filter(x => x && !ids.has(x[id]))]); };
+  let bien = juntar('notas', 'id', x => base(x) && { id: x.id, fecha: x.fecha, titulo: txt(x.titulo), pasaje: txt(x.pasaje), predicador: txt(x.predicador), texto: txt(x.texto), predica: txt(x.predica) });
+  bien = juntar('oracion', 'id', x => base(x) && { id: x.id, fecha: x.fecha, texto: txt(x.texto), cat: txt(x.cat), resp: esFecha(x.resp) ? x.resp : null }) && bien;
+  bien = juntar('versos', 'ref', x => txt(x.ref) && txt(x.texto) && { ref: txt(x.ref), texto: txt(x.texto) }) && bien;
+  if (Array.isArray(d.orando)) bien = ls.set('orando', [...new Set([...ls.get('orando', []), ...d.orando.filter(x => typeof x === 'string')])]) && bien;
+  const enteros = l => Array.isArray(l) ? l.filter(n => Number.isInteger(n) && n >= 0 && n < 400) : [];
+  if (d.devocional && typeof d.devocional === 'object') { const g = ls.get('devocional', {}); for (const [t, l] of Object.entries(d.devocional)) g[t] = [...new Set([...(g[t] || []), ...enteros(l)])]; bien = ls.set('devocional', g) && bien; }
+  const mio = ls.get('plan', null), plan = d.plan && PLANES.find(p => p.id === d.plan.id);
+  if (plan && (!mio || mio.id === plan.id || !mio.hechos?.length)) { const tope = capitulos(plan).length; bien = ls.set('plan', { id: plan.id, hechos: [...new Set([...(mio?.id === plan.id ? mio.hechos : []), ...enteros(d.plan.hechos).filter(n => n < tope)])] }) && bien; }
   if (bien) toast('Copia recuperada');
 }
 document.addEventListener('change', e => { if (e.target.id === 'copia' && e.target.files[0]) { recuperarCopia(e.target.files[0]); e.target.value = ''; } });
