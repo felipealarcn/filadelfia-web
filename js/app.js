@@ -237,6 +237,10 @@ function tarjetaPredica(p, grande) {
 }
 const predicas = () => D.predicas.filter(p => p.youtube).sort((a, b) => b.fecha.localeCompare(a.fecha));
 
+// La app se mudó a la cuenta de la iglesia. La dirección anterior sigue andando y avisa: lo guardado en el teléfono no pasa solo.
+const NUEVA = 'https://iglesia-filadelfia.github.io/filadelfia-web/';
+const VIEJA = location.hostname === 'felipealarcn.github.io';
+const sitioApp = () => VIEJA ? NUEVA : location.origin + location.pathname.replace(/index\.html$/, '');
 function vInicio() {
   const n = cl();
   const v = versiculoDelDia();
@@ -256,6 +260,7 @@ function vInicio() {
       ${avisos.length > 1 ? `<div class="dots" id="dots">${avisos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><button class="pausa" data-a="pausar" aria-pressed="${pausado}" aria-label="Pausar avisos">${ic(pausado ? 'play' : 'pausa')}</button>` : ''}</section>`;
   }
   html += demoBadge() + domingo(!avisos.length) + '<main>';
+  if (VIEJA) html += `<div class="card links">${link('telefono', 'La app tiene una dirección nueva', 'Cámbiate en un minuto, sin perder nada', '#/mas/mudanza')}</div>`;
   const vivo = enVivo();
   if (vivo) html += `<a class="vivo" href="${esc(D.iglesia.redes.youtube_vivo)}" target="_blank" rel="noopener"><span class="pulso"></span><div><b>Estamos en vivo</b><span>${esc(vivo.nombre || vivo.titulo)} por YouTube</span></div></a>`;
   html += semana();
@@ -533,6 +538,12 @@ function vMas(sub) {
       <p class="muted" style="margin-top:10px">Así se ve este texto con el tamaño elegido.</p></div>
       <div class="card"><h2>Mis datos</h2><p class="muted">Tus notas, peticiones y lecturas están solo en este teléfono. Guarda una copia antes de cambiar de equipo.</p><div class="row"><button class="btn" data-a="copia-guardar">Guardar copia</button><label class="btn" tabindex="0">Recuperar copia<input id="copia" type="file" accept=".json,application/json" class="sr"></label><button class="btn danger" data-a="borrar-todo">Borrar mis datos</button></div></div></main>` };
   }
+  if (sub === 'mudanza') {
+    return { html: head('Dirección', 'nueva', 'La app se mudó a la cuenta de la iglesia', '#/inicio') + `<main>
+      <div class="card"><h2>1. Guarda lo tuyo</h2><p class="muted">Un archivo con tus notas, peticiones y lecturas. Si no has guardado nada, sáltate este paso.</p><div class="row"><button class="btn" data-a="copia-guardar">Guardar copia</button></div></div>
+      <div class="card"><h2>2. Abre la app nueva</h2><p class="muted">Agrégala a la pantalla de inicio, igual que esta. En iPhone, ábrela en Safari.</p><div class="row"><a class="btn primary" href="${NUEVA}" target="_blank" rel="noopener">Abrir la app nueva</a></div></div>
+      <div class="card"><h2>3. Trae tu copia</h2><p class="muted">En la app nueva: Más, Ajustes, Recuperar copia. Después puedes borrar esta.</p></div></main>` };
+  }
   if (sub === 'instalar') {
     const ios = esIOS(), android = /Android/.test(navigator.userAgent);
     return { html: head('Instalar', 'la app', 'Gratis, sin tienda de aplicaciones', '#/mas') + `<main>${standalone() ? '<div class="card">✓ Ya la estás usando como app.</div>' : ''}
@@ -641,7 +652,7 @@ document.addEventListener('click', e => {
     case 'nota-del': { if (confirm('¿Borrar esta nota?')) { ls.del('borrador.' + arg); ls.set('notas', ls.get('notas', []).filter(n => n.id !== arg)); location.hash = '#/espacio/notas'; } break; }
     case 'nota-guia': { const t = $('#nx'), g = ['¿Qué dice el pasaje?', '¿Qué me dice a mí?', '¿Qué voy a hacer esta semana?'].filter(q => !t.value.includes(q)); if (g.length) { t.value = (t.value.trim() ? t.value.trimEnd() + '\n\n' : '') + g.join('\n\n\n') + '\n'; t.dispatchEvent(new Event('input', { bubbles: true })); const p = t.value.indexOf(g[0]) + g[0].length + 1; t.focus(); t.setSelectionRange(p, p); } else t.focus(); break; }
     case 'invitar': {
-      const sitio = location.origin + location.pathname, j = D.reuniones.find(x => x.id === 'jovenes');
+      const sitio = sitioApp(), j = D.reuniones.find(x => x.id === 'jovenes');
       if (arg === 'misiones') { const m = D.misiones; compartir(`${[m.titulo, m.acento, m.anio].filter(Boolean).join(' ')}${m.destino ? ' · ' + m.destino : ''}\n${m.resumen || ''}\n\n${sitio}#/misiones`, 'Avanzada Misionera'); break; }
       if (arg === 'jovenes') { compartir(`Te invito a la Unión de Jóvenes\n${j ? `${DIAS_PL[j.dia]}, ${j.hora} h\n` : ''}${D.iglesia.direccion}\n\n${sitio}#/jovenes`, 'Unión de Jóvenes'); break; }
       const f = proximoDomingo(), a = reunionesEn(f).find(x => x.id === 'adoracion' && !x.suspendida);
@@ -654,7 +665,7 @@ document.addEventListener('click', e => {
     case 'tema': cfg.tema = arg; saveCfg(); render(); break;
     case 'tam': cfg.tam = Math.max(14, Math.min(24, cfg.tam + +arg)); saveCfg(); render(); break;
     case 'borrar-todo': if (confirm('Se borrarán tus notas, peticiones, versículos y lecturas de este teléfono, y no se puede deshacer. ¿Seguir?')) { try { Object.keys(localStorage).filter(k => k.startsWith('fil.') && k !== 'fil.ajustes').forEach(k => localStorage.removeItem(k)); toast('Datos borrados'); } catch { toast('Tu navegador no deja guardar ni borrar datos de esta app'); } render(); } break;
-    case 'compartir-app': compartir('Esta es la app de la Iglesia Bautista Filadelfia: ' + location.origin + location.pathname.replace(/index\.html$/, '')); break;
+    case 'compartir-app': compartir('Esta es la app de la Iglesia Bautista Filadelfia: ' + sitioApp()); break;
     case 'instalar-ahora': if (instalarEvt) { instalarEvt.prompt(); instalarEvt.userChoice.finally(() => { instalarEvt = null; render(); }); } break;
     case 'copiar-ofrenda': { const o = D.iglesia.ofrendas; navigator.clipboard.writeText(Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${OFR[k] || k}: ${v}`).join('\n')).then(() => toast('Copiado'), () => toast('No se pudo copiar')); break; }
     case 'compartir-lista': { const s = D.alabanza.domingo; compartir(`Lista del domingo ${s.fecha ? fechaLarga(s.fecha) : ''}\n` + s.canciones.map((c, i) => `${i + 1}. ${c}`).join('\n'), 'Lista del domingo'); break; }

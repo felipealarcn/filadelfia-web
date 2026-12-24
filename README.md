@@ -32,6 +32,9 @@ Todo está en `data/contenido.json`. Se edita, se sube a GitHub y la app se actu
 
 Versículos: Reina-Valera 1960. Marca y tipografías del kit de la iglesia.
 
+## Dirección
+https://iglesia-filadelfia.github.io/filadelfia-web/ (repo `iglesia-filadelfia/filadelfia-web`). La anterior, `felipealarcn.github.io/filadelfia-web/`, sigue andando con el mismo código y avisa de la mudanza. Publicar en las dos: `git push origin HEAD:main` y `git push anterior HEAD:main`.
+
 ## Al publicar
 Subir el número de `VERSION` en `sw.js` y agregar ahí los archivos nuevos del armazón. Si no hay avisos vigentes, Inicio muestra la portada del próximo domingo por sí sola.
 

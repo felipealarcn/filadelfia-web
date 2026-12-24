@@ -1,4 +1,4 @@
-const VERSION = 'fil-v27';
+const VERSION = 'fil-v28';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/plan.js', 'js/imagen.js', 'manifest.webmanifest', 'data/contenido.json',
   'img/logo-blanco.png', 'img/logo-azul.png', 'img/icon-192.png', 'img/portada-m.jpg', 'img/com/jovenes-blanco.png', 'img/com/alabanza-blanco.png', 'img/com/misiones-azul.png', 'img/com/misiones-blanco.png',
   'fonts/Montserrat-Medium.woff2', 'fonts/Montserrat-SemiBold.woff2', 'fonts/InstrumentSerif-Italic.woff2', 'fonts/InstrumentSerif-Regular.woff2',
