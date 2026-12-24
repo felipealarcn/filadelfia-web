@@ -564,6 +564,10 @@ const videos = (t, vs) => vs.length ? titulo(t) + `<div class="videos">${vs.map(
 
 // --- Misiones ---
 const APP_PESCA = 'https://iglesia-filadelfia.github.io/pesca/';
+// Pesca es una app aparte: el enlace sale de esta. En iPhone, desde la app instalada, un enlace
+// normal se abriría en una ventana dentro de esta, con otra memoria; así se abre en Safari (iOS 17+).
+const iosMayor = () => +(navigator.userAgent.match(/OS (\d+)_/)?.[1] || 0);
+const irAPesca = () => esIOS() && standalone() && iosMayor() >= 17 ? `href="${APP_PESCA.replace('https:', 'x-safari-https:')}"` : `href="${APP_PESCA}" target="_blank" rel="noopener"`;
 const enOracion = t => ls.get('oracion', []).some(p => !p.resp && p.texto === t);
 // La Avanzada se anuncia mientras no termine su año
 const avanzadaVigente = () => !!D.misiones.destino && !(+D.misiones.anio < cl().y);
@@ -578,7 +582,7 @@ function vMisiones() {
     <div class="horas">${m.destino ? `<div><b>${esc(m.destino)}</b><span>Nuestro destino</span></div>` : ''}${m.anio || m.fechas ? `<div><b>${esc(m.anio || 'Fecha')}</b><span>${esc(m.fechas || 'Fecha por confirmar')}</span></div>` : ''}</div><div class="row"><a class="btn claro" href="${esc(contacto('Hola, quiero saber cómo participar en la Avanzada Misionera'))}" target="_blank" rel="noopener">${ic('sobre')}Quiero participar</a><button class="btn linea" data-a="invitar:misiones">${ic('compartir')}Compartir</button></div></section>${demoBadge()}<main>`;
   if (m.resumen) h += `<p class="intro">${esc(m.resumen)}</p>`;
   if (ev.length || vienen.length || avanzadaVigente()) h += titulo('Lo que viene') + `<div class="card list">${ev.map(filaEvento).join('')}${vienen.map(paso).join('')}${avanzadaVigente() ? filaAvanzada() : ''}</div>`;
-  h += titulo('Salir a visitar') + `<div class="card pesca"><span class="ic">${ic('pez')}</span><div><h3>Pesca</h3><p class="muted">Anota a las personas que quieren una visita o conocer la iglesia. Guarda aunque no haya señal.</p></div><a class="btn primary full" href="${APP_PESCA}" target="_blank" rel="noopener">Abrir Pesca</a></div>`;
+  h += titulo('Salir a visitar') + `<div class="card pesca"><span class="ic">${ic('pez')}</span><div><h3>Pesca</h3><p class="muted">Anota a las personas que quieren una visita o conocer la iglesia. Es una aplicación aparte: si ya la tienes instalada, ábrela desde su ícono.</p></div><a class="btn primary full" ${irAPesca()}>Ir a la página de Pesca</a></div>`;
   if (m.oracion.length) h += titulo('Ora por las misiones') + `<div class="card list">${m.oracion.map((t, i) => { const si = enOracion(t); return `<div class="item lectura"><button class="chk${si ? ' on' : ''}" data-a="orar-mision:${i}" aria-pressed="${si}" aria-label="Sumar a mis oraciones: ${esc(t)}">${si ? ic('check') : ''}</button><div class="body"><b>${esc(t)}</b></div></div>`; }).join('')}</div><p class="muted pie">Marca un motivo y quedará en <a href="#/espacio">Mi espacio</a>, en tus oraciones.</p>`;
   h += videos('Donde ya hemos ido', m.videos);
   if (hechos.length) h += titulo('Así nos hemos preparado') + `<div class="card list">${hechos.map(paso).join('')}</div>`;
@@ -644,7 +648,7 @@ function indice() {
     ...(D.cumpleanos.length ? [I('calendario', 'Cumpleaños', 'Los de este mes', '#/horarios/cumples', 'cumple')] : []),
     I('mapa', 'Cómo llegar', D.iglesia.direccion, mapa(), 'direccion mapa donde ubicacion waze templo', 1),
     I('pez', 'Misiones', 'Lo que viene y la Avanzada Misionera', '#/misiones', 'evangelismo viaje chiloe misionero ' + D.misiones.destino),
-    I('pez', 'Pesca', 'Anotar a quien quiere una visita', APP_PESCA, 'misiones visitar visitas evangelismo personas app', 1),
+    I('pez', 'Pesca', 'Una aplicación aparte. La encuentras en Misiones', '#/misiones', 'visitar visitas evangelismo personas app anotar'),
     I('musica', 'Letras de las canciones', 'La app del Ministerio de Alabanza', APP_ALABANZA, 'letra canciones coros himnos acordes cantar cancionero', 1),
     I('musica', 'Alabanza', 'Letras y videos de las canciones', '#/alabanza', 'musica youtube coro'),
     I('chispa', 'Jóvenes', 'Devocional y actividades', '#/jovenes', 'union adolescentes ' + (D.jovenes.devocional?.titulo || '')),
