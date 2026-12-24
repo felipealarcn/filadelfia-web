@@ -1,6 +1,6 @@
 // Filadelfia · web app instalable. Sin servidor: todo vive en data/contenido.json y en el teléfono de cada persona.
 import { PLANES, capitulos, citas } from './plan.js';
-import { ESTILOS, LETRAS, dibujar, aArchivo } from './imagen.js';
+import { ESTILOS, LETRAS, COLORES, logoDe, sobra, abrirFoto, dibujar, aArchivo } from './imagen.js';
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const DIAS_PL = ['Domingos', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábados'];
@@ -152,6 +152,7 @@ const ICON = {
   espacio: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   mas: '<path d="M4 7h16M4 12h16M4 17h10"/>',
   lapiz: '<path d="M4.5 19.5l1-4.2L16 4.8l3.2 3.2L8.7 18.5z"/><path d="M13.8 7l3.2 3.2"/>',
+  foto: '<path d="M4 5.5h16v13H4z"/><path d="M4 16l4.5-4.5 4 4 2.5-2.5 5 5"/><circle cx="15.5" cy="9.5" r="1.3"/>',
   marcador: '<path d="M7 4h10v16l-5-4-5 4z"/>', compartir: '<path d="M12 15V4M8 7.5L12 3.5l4 4"/><path d="M6 11v8.5h12V11"/>',
   imagen: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3.5 2.5L16 12l4.5 4"/>',
   mapa: '<path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/>',
@@ -821,26 +822,68 @@ document.addEventListener('submit', e => {
 
 // ---------- versículo como imagen ----------
 function hojaImagen(v) {
-  let estilo = 'crema', letra = LETRAS[ls.get('letra', '')] ? ls.get('letra', '') : 'sencilla', formato = 'historia', archivo = null, turno = 0;
+  const o = { estilo: 'crema', letra: LETRAS[ls.get('letra', '')] ? ls.get('letra', '') : 'sencilla', formato: 'historia', color: null, logo: null, foto: null, velo: 45, x: .5, y: .5 };
+  let archivo = null, turno = 0, ocupado = false, espera = 0, abriendo = 0;
   const d = document.createElement('dialog'); d.className = 'hoja'; d.setAttribute('aria-label', 'Versículo como imagen');
+  const fila = (nombre, que, dentro) => `<div class="opc" role="group" aria-label="${nombre}"><span aria-hidden="true">${que}</span><div>${dentro}</div></div>`;
+  const punto = (attr, k, nombre, hex) => `<button class="punto" data-${attr}="${k}" aria-label="${nombre}"><i style="background:${hex}"></i></button>`;
+  const chip = (attr, k, nombre, css = '') => `<button class="btn small" data-${attr}="${k}"${css ? ` style="font-family:${css}"` : ''}>${nombre}</button>`;
   d.innerHTML = `<div class="hoja-cab"><h2>Comparte el versículo</h2><button class="redondo" data-x aria-label="Cerrar">${ic('x')}</button></div><canvas role="img" aria-label="${esc(v.ref)}"></canvas>
-    <div class="row chips">${Object.entries(ESTILOS).map(([k, e]) => `<button class="btn small" data-e="${k}"><i style="background:${e.fondo}"></i>${e.nombre}</button>`).join('')}</div>
-    <div class="row chips" role="group" aria-label="Tipo de letra">${Object.entries(LETRAS).map(([k, l]) => `<button class="btn small" data-l="${k}" style="font-family:${l.css}">${l.nombre}</button>`).join('')}</div>
-    <div class="row chips"><button class="btn small" data-m="historia">Historia</button><button class="btn small" data-m="publicacion">Publicación</button></div><button class="btn primary full" data-ok disabled>${ic('compartir')}Compartir imagen</button>`;
-  const cv = d.querySelector('canvas'), ok = d.querySelector('[data-ok]');
-  const pinta = async () => {
-    const t = ++turno; ok.disabled = true;
-    d.querySelectorAll('[data-e]').forEach(b => b.setAttribute('aria-pressed', b.dataset.e === estilo)); d.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === letra)); d.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === formato));
-    try { const tmp = document.createElement('canvas'); await dibujar(tmp, v, estilo, formato, letra); if (t !== turno) return; cv.width = tmp.width; cv.height = tmp.height; cv.getContext('2d').drawImage(tmp, 0, 0); const f = await aArchivo(tmp, `${llano(v.ref).replace(/[^a-z0-9]+/g, '-')}.jpg`); if (t !== turno) return; archivo = f; ok.disabled = false; }
-    catch { if (t === turno) toast('No se pudo crear la imagen. Prueba otro estilo'); }
+    <div data-solo-foto hidden><p class="muted pista">Arrastra la foto para acomodarla.</p><label class="velo"><span></span><input type="range" min="0" max="80" step="5" value="45"></label></div>
+    ${fila('Fondo', 'Fondo', Object.entries(ESTILOS).filter(([k]) => k !== 'foto').map(([k, e]) => punto('e', k, e.nombre, e.fondo)).join('') + `<button class="btn small" data-e="foto">${ic('foto')}<span>Tu foto</span></button>`)}
+    ${fila('Tipo de letra', 'Letra', Object.entries(LETRAS).map(([k, l]) => chip('l', k, l.nombre, l.css)).join(''))}
+    ${fila('Color de la letra', 'Color', Object.entries(COLORES).map(([k, c]) => punto('c', k, c.nombre, c.hex)).join(''))}
+    ${fila('Color del logo', 'Logo', Object.entries(COLORES).map(([k, c]) => punto('g', k, c.nombre, c.hex)).join(''))}
+    ${fila('Tamaño', 'Tamaño', chip('m', 'historia', 'Historia') + chip('m', 'publicacion', 'Publicación'))}
+    <input type="file" accept="image/*" hidden><div class="hoja-pie"><button class="btn primary full" data-ok disabled>${ic('compartir')}Compartir imagen</button></div>`;
+  const cv = d.querySelector('canvas'), ok = d.querySelector('[data-ok]'), pide = d.querySelector('input[type=file]'), velo = d.querySelector('input[type=range]');
+  const marca = () => {
+    const E = ESTILOS[o.estilo], hay = { e: o.estilo, l: o.letra, m: o.formato, c: o.color || E.tinta, g: o.logo || logoDe(o.estilo, o.color) }, conFoto = o.estilo === 'foto';
+    for (const [k, val] of Object.entries(hay)) d.querySelectorAll(`[data-${k}]`).forEach(b => { b.setAttribute('aria-pressed', b.dataset[k] === val); if (k === 'c' || k === 'g') b.hidden = !E.colores.includes(b.dataset[k]); });
+    d.querySelector('[data-solo-foto]').hidden = !conFoto; cv.classList.toggle('mueve', conFoto);
+    d.querySelector('.velo span').textContent = COLORES[hay.c].claro ? 'Oscurecer foto' : 'Aclarar foto';
+    d.querySelector('[data-e=foto] span').textContent = conFoto ? 'Cambiar foto' : 'Tu foto';
   };
+  // Se dibuja de a una vez: si llegan más cambios mientras tanto (al arrastrar), se dibuja solo el último.
+  const pinta = async () => {
+    turno++; ok.disabled = true; archivo = null; clearTimeout(espera); marca();
+    if (ocupado) return; ocupado = true;
+    let t; try { do { t = turno; await dibujar(cv, v, o); } while (t !== turno); }
+    catch { toast('No se pudo crear la imagen. Prueba otro estilo'); return; } finally { ocupado = false; }
+    espera = setTimeout(async () => {
+      try { const f = await aArchivo(cv, `${llano(v.ref).replace(/[^a-z0-9]+/g, '-')}.jpg`); if (t === turno) { archivo = f; ok.disabled = false; } }
+      catch { if (t === turno) toast('No se pudo crear la imagen. Prueba otro estilo'); }
+    }, 120);
+  };
+  const fondo = k => { o.estilo = k; const si = ESTILOS[k].colores; if (!si.includes(o.color) || o.color === ESTILOS[k].tinta) o.color = null; if (!si.includes(o.logo)) o.logo = null; pinta(); };
+  pide.addEventListener('change', async () => {
+    const f = pide.files[0]; pide.value = ''; if (!f) return;
+    const n = ++abriendo;
+    try { const foto = await abrirFoto(f); if (n !== abriendo || !d.isConnected) return; o.foto = foto; o.x = o.y = .5; fondo('foto'); }
+    catch { if (n === abriendo) toast('No se pudo abrir esa foto. Prueba con otra'); }
+  });
+  velo.addEventListener('input', () => { o.velo = +velo.value; pinta(); });
+  let desde = null, solto = 0;
+  cv.addEventListener('pointerdown', e => { if (o.estilo !== 'foto' || desde) return; desde = { id: e.pointerId, px: e.clientX, py: e.clientY, x: o.x, y: o.y }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (!desde || e.pointerId !== desde.id) return;
+    const s = sobra(o.foto, cv.width, cv.height), k = cv.width / cv.clientWidth, va = (ini, mov, hay) => hay > 1 ? Math.min(1, Math.max(0, ini - mov * k / hay)) : .5;
+    o.x = va(desde.x, e.clientX - desde.px, s.x); o.y = va(desde.y, e.clientY - desde.py, s.y); pinta();
+  });
+  for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (desde?.id === e.pointerId) { desde = null; solto = Date.now(); } });
   d.addEventListener('click', async e => {
-    if (e.target === d || e.target.closest('[data-x]')) { d.close(); return; }
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.e) { estilo = b.dataset.e; pinta(); } else if (b.dataset.l) { letra = b.dataset.l; ls.set('letra', letra); pinta(); } else if (b.dataset.m) { formato = b.dataset.m; pinta(); }
+    if (e.target.closest('[data-x]')) { d.close(); return; }
+    if (e.target === d) {   // solo cierra si se tocó fuera de la hoja, no entre dos botones
+      const r = d.getBoundingClientRect(); if (Date.now() - solto > 400 && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right)) d.close(); return;
+    }
+    const b = e.target.closest('button'); if (!b) return; const { e: es, l, m, c, g } = b.dataset;
+    if (es === 'foto') { if (o.foto && o.estilo !== 'foto') fondo('foto'); else pide.click(); }
+    else if (es) { abriendo++; fondo(es); }
+    else if (l) { o.letra = l; ls.set('letra', l); pinta(); } else if (m) { o.formato = m; pinta(); }
+    else if (c) { o.color = c === ESTILOS[o.estilo].tinta ? null : c; pinta(); } else if (g) { o.logo = g; pinta(); }
     else if (b === ok && archivo) await entregar(archivo);
   });
-  d.addEventListener('close', () => d.remove()); document.body.appendChild(d); d.showModal(); pinta();
+  d.addEventListener('close', () => { clearTimeout(espera); turno++; d.remove(); }); document.body.appendChild(d); d.showModal(); pinta();
 }
 async function entregar(f) {
   try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
