@@ -40,30 +40,30 @@
       ]
     },
     {
+      "name": "Misiones",
+      "url": "./#/misiones",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Letras y videos",
+      "url": "./#/alabanza",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Mi lectura",
       "url": "./#/espacio/lectura",
-      "icons": [
-        {
-          "src": "img/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Muro de oración",
-      "url": "./#/muro",
-      "icons": [
-        {
-          "src": "img/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Prédicas",
-      "url": "./#/predicas",
       "icons": [
         {
           "src": "img/icon-192.png",

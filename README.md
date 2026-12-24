@@ -13,10 +13,12 @@ Todo está en `data/contenido.json`. Se edita, se sube a GitHub y la app se actu
 - `predicas`: `{id, fecha, titulo, predicador, pasaje, youtube}` (id o enlace del video).
 - `muro`: peticiones aprobadas por el equipo de oración: `{id, fecha, texto, autor}`.
 - `versiculos`: los del día, `{ref, texto}`. `comisiones`: `{nombre, detalle, color}`.
-- `alabanza`: `ensayos` y `domingo` (`fecha` y `canciones`; la lista se oculta cuando pasa la fecha). `jovenes`: `devocional` (con `lecturas`: `{ref, para}`; las citas se enlazan solas a la Biblia) y `pregunta`.
+- `alabanza`: `videos` (`{titulo, detalle, youtube}`), `listas` (`{titulo, detalle, url}`; la primera es la del botón YouTube) y `domingo` (`fecha` y `canciones`; se muestra solo si hay canciones y no ha pasado la fecha). **Los ensayos no se publican**: son solo para el ministerio. `jovenes`: `devocional` (con `lecturas`: `{ref, para}`; las citas se enlazan solas a la Biblia) y `pregunta`.
 - `iglesia.whatsapp`, `correo` y `ofrendas`: vacíos a propósito. Al completarlos aparecen los botones.
 
-- `misiones`: `titulo`, `acento`, `anio`, `destino`, `fechas` (texto libre, por ejemplo `"Del 8 al 15 de febrero"`; vacío dice «Fecha por confirmar»), `resumen`, `pasos` (`{fecha, titulo, lugar, detalle}`) y `versiculo`. Los eventos con `"area": "misiones"` salen también en esa zona.
+- `misiones`: `titulo`, `acento`, `anio`, `destino`, `fechas` (texto libre, por ejemplo `"Del 8 al 15 de febrero"`; vacío dice «Fecha por confirmar»), `resumen`, `pasos` (`{fecha, titulo, lugar, detalle}`) `versiculo`, `oracion` (lista de motivos) y `videos` (`{titulo, detalle, youtube}`). Los `pasos` pasan solos de «Lo que viene» a «Así nos hemos preparado» cuando llega su fecha.
+- `organizaciones`: `femenil` y `ninez`, cada una con `resumen`, `lecturas` (`titulo`, `detalle`, `lista` de `{ref, para}`) y `versiculo`.
+- **Eventos por organización:** con `"area"` igual a `jovenes`, `femenil`, `ninez` o `misiones`, el evento sale en Horarios y también en esa zona.
 
 **Después de editar, abrir la app con `?revisar`**: Inicio dice si algo quedó mal escrito (una fecha, una hora, un `id` que no existe). Lo que está mal se salta y el resto de la app sigue funcionando. Las fechas van como `2026-12-24` y las horas como `18:00`.
 
@@ -44,3 +46,5 @@ El de los afiches: crema plano, Bricolage condensada en mayúsculas con una pala
 **Portada:** `img/portada.jpg` (pantallas anchas) y `img/portada-m.jpg` (teléfonos, 900 px, más liviana). Si se cambia la foto, cambiar las dos.
 
 **Seguridad:** `index.html` trae una regla (Content-Security-Policy) que solo deja cargar cosas de la propia app y de YouTube. Si algún día se usa otro servicio, hay que agregarlo ahí. No usar `onclick=` ni `onerror=` dentro del HTML: quedan bloqueados.
+
+**Colores por organización:** al entrar a una zona, toda la app toma su color. Parte del oficial del corazón de cada logo, pero más apagado. Letra y logo van en blanco; sobre fondo claro con letra negra, el logo negro (`-negro.png`). Los oficiales son: Jóvenes `#FF9015`, Femenil `#ED40A9`, Niñez `#70D44B`, Misiones `#F32735`, Alabanza `#8C98A4`. Se cambian al final de `css/app.css` (`[data-zona]`).

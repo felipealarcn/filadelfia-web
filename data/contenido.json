@@ -170,6 +170,15 @@
       { "fecha": "2026-12-14", "titulo": "Taller de Evangelismo y Misiones", "lugar": "Lunes 14 y martes 15, 21:00, por Zoom", "detalle": "Con el misionero Max Brito de Jesús. Obligatorio para quienes van a Chiloé" },
       { "fecha": "2026-12-19", "titulo": "Apoyo a Misión Bautista Genezaret", "lugar": "Sábado 19, desde las 15:00, en La Pintana", "detalle": "Para poner en práctica lo que haremos en Chiloé" }
     ],
+    "oracion": [
+      "Por las familias de Chiloé que escucharán el evangelio",
+      "Por el equipo que viajará: salud, unidad y valentía",
+      "Por Misión Bautista Genezaret, en La Pintana"
+    ],
+    "videos": [
+      { "titulo": "Evangelismo en Tirúa", "detalle": "Febrero de 2026", "youtube": "6vRHnrPngNA" },
+      { "titulo": "Misión Tocopilla", "detalle": "2025", "youtube": "YlzKaBd-m30" }
+    ],
     "versiculo": { "ref": "Mateo 4:19", "texto": "Venid en pos de mí, y os haré pescadores de hombres." }
   },
   "jovenes": {
@@ -212,14 +221,94 @@
     "pregunta": "",
     "notas": ""
   },
-  "alabanza": {
-    "ensayos": [
-      {
-        "nombre": "Ensayo semanal",
-        "dia": 3,
-        "hora": "20:30",
-        "fin": "22:00"
+  "organizaciones": {
+    "femenil": {
+      "resumen": "Un espacio para las mujeres de la iglesia: orar, estudiar la Biblia y acompañarse.",
+      "lecturas": {
+        "titulo": "Mujeres de la Biblia",
+        "detalle": "Toca la cita para leerla y márcala al terminar.",
+        "lista": [
+          {
+            "ref": "Rut 1",
+            "para": "Rut: fidelidad en la pérdida"
+          },
+          {
+            "ref": "1 Samuel 1",
+            "para": "Ana: una oración con el alma"
+          },
+          {
+            "ref": "Ester 4",
+            "para": "Ester: para esta hora"
+          },
+          {
+            "ref": "Lucas 1:26-56",
+            "para": "María: «hágase conmigo conforme a tu palabra»"
+          },
+          {
+            "ref": "Lucas 10:38-42",
+            "para": "Marta y María: la buena parte"
+          },
+          {
+            "ref": "Hechos 16:11-15",
+            "para": "Lidia: un corazón y una casa abiertos"
+          }
+        ]
+      },
+      "versiculo": {
+        "ref": "Proverbios 31:30",
+        "texto": "Engañosa es la gracia, y vana la hermosura; la mujer que teme a Jehová, ésa será alabada."
       }
+    },
+    "ninez": {
+      "resumen": "Para los niños, niñas y adolescentes de la iglesia, y para sus familias.",
+      "lecturas": {
+        "titulo": "Historias para leer en familia",
+        "detalle": "Una por noche, sin apuro. Toca la cita para leerla y márcala al terminar.",
+        "lista": [
+          {
+            "ref": "1 Samuel 17",
+            "para": "David y Goliat"
+          },
+          {
+            "ref": "Daniel 6",
+            "para": "Daniel en el foso de los leones"
+          },
+          {
+            "ref": "Jonás 1",
+            "para": "Jonás y el gran pez"
+          },
+          {
+            "ref": "Lucas 15:1-7",
+            "para": "La oveja perdida"
+          },
+          {
+            "ref": "Lucas 10:25-37",
+            "para": "El buen samaritano"
+          },
+          {
+            "ref": "Marcos 4:35-41",
+            "para": "Jesús calma la tempestad"
+          },
+          {
+            "ref": "Marcos 10:13-16",
+            "para": "Jesús y los niños"
+          }
+        ]
+      },
+      "versiculo": {
+        "ref": "Marcos 10:14",
+        "texto": "Dejad a los niños venir a mí, y no se lo impidáis; porque de los tales es el reino de Dios."
+      }
+    }
+  },
+  "alabanza": {
+    "videos": [
+      { "titulo": "Príncipe de paz", "youtube": "segmgfrlRbA" },
+      { "titulo": "Un siervo para tu gloria", "youtube": "zDqIcCGpBw0" }
+    ],
+    "listas": [
+      { "titulo": "Alabanzas del culto", "detalle": "Canciones de nuestros cultos", "url": "https://www.youtube.com/playlist?list=PLb1xdFRivuRIEOSIIzhapo6ldEp3_9Fce" },
+      { "titulo": "Himnos y alabanzas favoritas", "detalle": "Elegidas por los hermanos", "url": "https://www.youtube.com/playlist?list=PLb1xdFRivuRJrZuyuZ56rad7LMFh2lDFN" }
     ],
     "domingo": {
       "fecha": "",
@@ -230,27 +319,27 @@
     {
       "nombre": "Jóvenes",
       "detalle": "Unión de Jóvenes, sábados 17:00",
-      "color": "#F09537"
+      "color": "#B85C0E"
     },
     {
       "nombre": "Unión Femenil",
       "detalle": "Miércoles 15:30",
-      "color": "#83AADE"
+      "color": "#A2366F"
     },
     {
       "nombre": "Niñez y adolescencia",
       "detalle": "Niños, niñas y adolescentes",
-      "color": "#86CC5C"
+      "color": "#438030"
     },
     {
       "nombre": "Evangelismo",
       "detalle": "Salir a compartir el evangelio",
-      "color": "#DE3B3E"
+      "color": "#A63F40"
     },
     {
       "nombre": "Alabanza",
       "detalle": "Ministerio de Alabanza",
-      "color": "#ECBF62"
+      "color": "#414E5C"
     }
   ],
   "versiculos": [

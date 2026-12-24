@@ -1,12 +1,15 @@
 // Filadelfia · web app instalable. Sin servidor: todo vive en data/contenido.json y en el teléfono de cada persona.
 import { PLANES, capitulos, citas } from './plan.js';
-import { ESTILOS, dibujar, aArchivo } from './imagen.js';
+import { ESTILOS, LETRAS, dibujar, aArchivo } from './imagen.js';
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const DIAS_PL = ['Domingos', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábados'];
 const DIAS_CORTO = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const AREA_COLOR = { iglesia: '#3F7CC4', jovenes: '#F09537', femenil: '#D98AA8', alabanza: '#ECBF62', nna: '#86CC5C', misiones: '#DE3B3E' };
+// Color de cada organización: el oficial del corazón de su logo, más apagado. Los tonos de cada zona están en css/app.css ([data-zona]).
+const AREA_COLOR = { iglesia: '#3F7CC4', jovenes: '#B85C0E', femenil: '#A2366F', ninez: '#438030', misiones: '#A63F40', alabanza: '#414E5C' };
+const ZONAS = ['jovenes', 'femenil', 'ninez', 'misiones', 'alabanza'];
+let zona = '';
 const DEMO = new URLSearchParams(location.search).has('demo'), REVISAR = new URLSearchParams(location.search).has('revisar');
 
 const $ = s => document.querySelector(s);
@@ -14,19 +17,45 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID().slice(0, 12) : Math.random().toString(36).slice(2, 12));
 
 // ---------- almacenamiento local ----------
+const enMemoria = new Map();   // borradores que no cupieron en el teléfono: duran mientras la app siga abierta
+const objeto = v => !!v && typeof v === 'object' && !Array.isArray(v);
+// Lo guardado tiene que venir con la forma esperada: un dato dañado no puede dejar la app en blanco.
+function conForma(k, v, d) {
+  if (Array.isArray(d)) return Array.isArray(v) ? v.filter(x => k === 'orando' ? typeof x === 'string' : objeto(x)) : undefined;
+  if (k === 'plan') return objeto(v) && Array.isArray(v.hechos) ? v : undefined;
+  if (k === 'devocional') return objeto(v) ? Object.fromEntries(Object.entries(v).filter(([, l]) => Array.isArray(l))) : undefined;
+  if (objeto(d)) return objeto(v) ? v : undefined;
+  return v;
+}
 const ls = {
-  get(k, d) { try { const v = localStorage.getItem('fil.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('fil.' + k, JSON.stringify(v)); return true; } catch (e) { toast(e?.name === 'SecurityError' ? 'Tu navegador no deja guardar datos de esta app' : 'No se pudo guardar: tu teléfono no tiene espacio. Borra algo y vuelve a intentarlo'); return false; } },
-  del(k) { try { localStorage.removeItem('fil.' + k); } catch { } }
+  get(k, d) {
+    if (enMemoria.has(k)) return enMemoria.get(k);
+    let crudo = null;
+    try { crudo = localStorage.getItem('fil.' + k); if (!crudo) return d; const v = JSON.parse(crudo); if (v === null) return d; const ok = conForma(k, v, d); if (ok !== undefined) return ok; } catch { }
+    // no se entiende: se aparta una copia antes de que algo nuevo lo reemplace
+    try { if (crudo && !localStorage.getItem('fil.roto.' + k)) localStorage.setItem('fil.roto.' + k, crudo); } catch { }
+    return d;
+  },
+  set(k, v) {
+    try { localStorage.setItem('fil.' + k, JSON.stringify(v)); enMemoria.delete(k); return true; }
+    catch (e) { if (k.startsWith('borrador.')) enMemoria.set(k, v); toast(e?.name === 'SecurityError' ? 'Tu navegador no deja guardar datos de esta app' : 'No se pudo guardar: tu teléfono no tiene espacio. Borra algo y vuelve a intentarlo'); return false; }
+  },
+  del(k) { enMemoria.delete(k); try { localStorage.removeItem('fil.' + k); } catch { } }
 };
 const cfg = { tema: 'auto', tam: 16, nombre: '', ...ls.get('ajustes', {}) };
+cfg.tam = Math.max(14, Math.min(24, +cfg.tam || 16));
 const esOscuro = () => cfg.tema === 'oscuro' || (cfg.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 function applyCfg() {
   const r = document.documentElement;
   r.dataset.theme = esOscuro() ? 'dark' : 'light';
   r.style.setProperty('--fs', cfg.tam + 'px');
   r.classList.toggle('letra-grande', cfg.tam >= 20);
-  document.querySelector('meta[name=theme-color]').content = esOscuro() ? '#0A1B30' : '#194F90';
+  pintarZona();
+}
+// Al entrar a una organización, toda la app toma su color
+function pintarZona() {
+  const r = document.documentElement; if (zona) r.dataset.zona = zona; else delete r.dataset.zona;
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(r).getPropertyValue('--tira').trim() || '#194F90';
 }
 const saveCfg = () => { ls.set('ajustes', cfg); applyCfg(); };
 
@@ -67,21 +96,24 @@ function limpiar(d) {
   d.reuniones = d.reuniones.map(x => ({ ...conHora('reuniones', x), dia: /^[0-6]$/.test(String(x.dia)) ? Number(x.dia) : -1 })).filter(x => (x.hora && x.dia >= 0) || mal('reuniones', x, 'falta la hora o el día'));
   d.cambios = d.cambios.filter(conFecha('cambios')).map(x => conHora('cambios', x)).filter(c => c.reunion === '*' || d.reuniones.some(r => r.id === c.reunion && r.dia === parseISO(c.fecha).wd) || mal('cambios', c, `no hay una reunión con ese id el ${fechaLarga(c.fecha)}`));
   d.eventos = d.eventos.filter(conFecha('eventos')).filter(x => x.titulo || mal('eventos', x, 'falta el título')).map((x, i) => ({ ...conHora('eventos', x), id: String(x.id || 'evento-' + i) }));
+  const idVideo = v => (/(?:youtu\.be\/|[?&]v=|\/(?:live|embed|shorts)\/|^)([\w-]{11})(?![\w-])/.exec(String(v || '').trim()) || [])[1] || '';
+  const videosOk = (k, v) => lista(v).map(x => ({ ...x, titulo: String(x.titulo || 'Video'), youtube: idVideo(x.youtube) })).filter(x => x.youtube || mal(k, x, 'el video de YouTube no se reconoce'));
   d.predicas = d.predicas.filter(conFecha('predicas')).map(x => {
-    const youtube = (/(?:youtu\.be\/|[?&]v=|\/(?:live|embed|shorts)\/|^)([\w-]{11})(?![\w-])/.exec(String(x.youtube || '').trim()) || [])[1] || '';
+    const youtube = idVideo(x.youtube);
     if (x.youtube && !youtube) mal('predicas', x, 'el video de YouTube no se reconoce');
     return { ...x, youtube, id: String(x.id || x.fecha), titulo: String(x.titulo || 'Culto') };
   });
   d.muro = d.muro.filter(conFecha('muro')).map((x, i) => ({ ...x, id: String(x.id || x.fecha + '-' + i) }));
   d.cumpleanos = d.cumpleanos.filter(x => (x.mes >= 1 && x.mes <= 12 && x.dia >= 1 && x.dia <= 31) || mal('cumpleanos', x, 'falta el día o el mes')).map(x => ({ ...x, mes: +x.mes, dia: +x.dia }));
   d.turnos = { roles: Array.isArray(d.turnos?.roles) ? d.turnos.roles : [], semanas: lista(d.turnos?.semanas).filter(conFecha('turnos')) };
-  d.alabanza = { ...d.alabanza, ensayos: lista(d.alabanza?.ensayos).map(x => ({ ...conHora('ensayos', x), fin: horaOk(x.fin) })).filter(x => (x.hora && DIAS[x.dia]) || mal('ensayos', x, 'falta la hora o el día')), domingo: { ...d.alabanza?.domingo, canciones: Array.isArray(d.alabanza?.domingo?.canciones) ? d.alabanza.domingo.canciones : [] } };
+  d.alabanza = { ...d.alabanza, videos: videosOk('alabanza', d.alabanza?.videos), listas: lista(d.alabanza?.listas).filter(x => (x.titulo && /^https:\/\//.test(x.url)) || mal('alabanza', x, 'la lista necesita título y un enlace que empiece con https://')), domingo: { ...d.alabanza?.domingo, canciones: Array.isArray(d.alabanza?.domingo?.canciones) ? d.alabanza.domingo.canciones : [] } };
   if (d.alabanza.domingo.fecha && !fechaOk(d.alabanza.domingo.fecha)) { mal('alabanza', d.alabanza.domingo, 'la fecha de la lista está mal escrita'); d.alabanza.domingo = { canciones: [] }; }
   const dv = d.jovenes?.devocional;
   d.jovenes = { ...d.jovenes, devocional: dv?.titulo ? { ...dv, lecturas: lista(dv.lecturas) } : null };
   if (d.misiones?.pasos && !Array.isArray(d.misiones.pasos)) mal('misiones', { id: 'pasos' }, 'va como una lista [ … ]');
   if (d.misiones?.versiculo && typeof d.misiones.versiculo !== 'object') mal('misiones', { id: 'versiculo' }, 'va como {"ref": "…", "texto": "…"}');
-  d.misiones = { titulo: 'Avanzada', acento: 'Misionera', ...d.misiones, pasos: lista(d.misiones?.pasos).filter(conFecha('misiones')).filter(x => x.titulo || mal('misiones', x, 'falta el título')).map(x => conHora('misiones', x)).sort((a, b) => a.fecha.localeCompare(b.fecha)) };
+  d.misiones = { titulo: 'Avanzada', acento: 'Misionera', ...d.misiones, videos: videosOk('misiones', d.misiones?.videos), oracion: (Array.isArray(d.misiones?.oracion) ? d.misiones.oracion : []).filter(x => typeof x === 'string' && x.trim()), pasos: lista(d.misiones?.pasos).filter(conFecha('misiones')).filter(x => x.titulo || mal('misiones', x, 'falta el título')).map(x => conHora('misiones', x)).sort((a, b) => a.fecha.localeCompare(b.fecha)) };
+  d.organizaciones = Object.fromEntries(['femenil', 'ninez'].map(k => { const o = d.organizaciones?.[k] || {}; return [k, { ...o, versiculo: o.versiculo?.texto ? o.versiculo : null, lecturas: { ...o.lecturas, titulo: o.lecturas?.titulo || (k === 'ninez' ? 'Para leer en familia' : 'Para leer juntas'), lista: lista(o.lecturas?.lista).filter(x => x.ref || mal(k, x, 'a la lectura le falta «ref»')) } }]; }));
   d.versiculos = d.versiculos.filter(v => v.texto && v.ref);
   if (!d.versiculos.length) d.versiculos = [{ ref: 'Salmo 23:1', texto: 'Jehová es mi pastor; nada me faltará.' }];
   return d;
@@ -136,6 +168,7 @@ const ICON = {
   facebook: '<path d="M14.500 8.500H16V5.200h-2.300c-2.300 0-3.500 1.400-3.500 3.600V11H8v3.200h2.200V21h3.300v-6.800h2.300l.5-3.200h-2.800V9.500c0-.7.3-1 1-1z"/>',
   play: '<path d="M8 5.500v13l11-6.500z" fill="currentColor"/>', lupa: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',
   correo: '<rect x="3.500" y="5.500" width="17" height="13" rx="3"/><path d="M4.500 8l7.500 5.500L19.500 8"/>', turnos: '<path d="M4 6.500l1.500 1.500L8 5.500M4 12.500L5.500 14 8 11.500M4 18.500L5.500 20 8 17.500M11.500 7H20M11.500 13H20M11.500 19H20"/>',
+  sobre: '<path d="M4 5.500h16v11H11l-4.500 3.500v-3.500H4z"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', ir: '<path d="M9 5.500l6.500 6.500L9 18.500"/>', pausa: '<path d="M9 6v12M15 6v12"/>'
 };
 const ic = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
@@ -205,6 +238,9 @@ const waze = () => `https://waze.com/ul?ll=${D.iglesia.lat},${D.iglesia.lon}&nav
 const wa = txt => D.iglesia.whatsapp ? `https://wa.me/${D.iglesia.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(txt)}` : '';
 
 // ---------- pantallas ----------
+// De las reuniones de hoy: cuál está en curso y cuáles ya terminaron
+const momento = r => { const n = cl(), t = n.h * 60 + n.mi - mins(r.hora); return r.suspendida || t < 0 ? '' : t <= 90 ? 'Ahora' : 'Ya pasó'; };
+const reloj = () => cl().iso + !!enVivo() + reunionesEn(cl().iso).map(momento).join();
 function filaReunion(r, lugar) {
   const col = AREA_COLOR[r.area] || AREA_COLOR.iglesia;
   return `<div class="item reunion${r.suspendida ? ' susp' : ''}" style="--c:${col}"><div class="when"><b>${r.hora}</b></div>
@@ -218,7 +254,7 @@ function semana() {
   const cosas = iso => [...reunionesEn(iso), ...(D.eventos || []).filter(e => e.fecha === iso)];
   const rs = reunionesEn(diaSel), ev = (D.eventos || []).filter(e => e.fecha === diaSel);
   return `${titulo('Esta semana', '#/horarios', 'Ver horarios')}<div class="card semana"><div class="dias" role="group" aria-label="Elegir día">${dias.map(d => { const x = parseISO(d); return `<button data-a="dia:${d}" aria-pressed="${d === diaSel}" aria-label="${d === hoy ? 'Hoy' : DIAS_CORTO[x.wd]} ${x.d}, ${fechaLarga(d)}"><small>${d === hoy ? 'Hoy' : DIAS_CORTO[x.wd]}</small> <b>${x.d}</b><i class="${cosas(d).length ? 'si' : ''}"></i></button>`; }).join('')}</div>
-    <div class="list">${rs.map(filaReunion).join('')}${ev.map(filaEvento).join('')}${!rs.length && !ev.length ? `<p class="libre">Sin reuniones este ${DIAS[parseISO(diaSel).wd].toLowerCase()}.</p>` : ''}</div></div>`;
+    <div class="list">${rs.map(r => filaReunion(diaSel === hoy ? { ...r, marca: momento(r) } : r)).join('')}${ev.map(filaEvento).join('')}${!rs.length && !ev.length ? `<p class="libre">Sin reuniones este ${DIAS[parseISO(diaSel).wd].toLowerCase()}.</p>` : ''}</div></div>`;
 }
 function domingo(conFoto) {
   const f = proximoDomingo(), esHoy = f === cl().iso, x = parseISO(f), vivas = reunionesEn(f).filter(r => !r.suspendida), tarde = vivas.filter(r => mins(r.hora) >= 600), rs = (tarde.length ? tarde : vivas).slice(0, 2);
@@ -247,14 +283,14 @@ function vInicio() {
   const guardado = ls.get('versos', []).some(x => x.ref === v.ref);
   const ev = eventosFuturos().slice(0, 3);
   const avisos = D.avisos.filter(a => !a.hasta || a.hasta >= n.iso);
-  const TONO = { azul: ['#2260ad', 'blanco'], dorado: ['#f3cc7a', 'azul'], naranja: ['#f5a553', 'azul'], rojo: ['#b93033', 'blanco'] };
+  const TONO = { azul: ['#2260ad', 'blanco'], dorado: ['#f3cc7a', 'negro'], naranja: ['#f5a553', 'negro'], rojo: ['#b93033', 'blanco'] };
   let html = `<header class="topbar"><h1><img src="img/${esOscuro() ? 'logo-blanco' : 'logo-azul'}.png" alt="Iglesia Bautista Filadelfia" width="122" height="32"></h1><span>${cfg.tam >= 20 ? `${DIAS_CORTO[n.wd]} ${n.d} ${MESES[n.m - 1].slice(0, 3)}` : `${DIAS[n.wd]} ${n.d} de ${MESES[n.m - 1]}`}</span></header>`;
   if (avisos.length) {
     html += `<section class="slides" id="slides" role="region" aria-roledescription="carrusel" aria-label="Avisos"><div class="track" id="track" tabindex="0">${avisos.map((a, i) => {
       const g = `role="group" aria-roledescription="diapositiva" aria-label="${i + 1} de ${avisos.length}"`;
       if (a.imagen) return `<article class="slide" ${g}><img class="bgi" src="${esc(a.imagen)}" alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async"><img class="fgi" src="${esc(a.imagen)}" alt="${esc(a.alt || a.titulo || 'Aviso')}" draggable="false" decoding="async"></article>`;
       const t = TONO[a.tono] || TONO.azul;
-      return `<article ${g} class="slide txt ${esc(a.tono === 'azul' ? '' : a.tono)}" data-color="${t[0]}"><img class="lg" src="img/logo-${t[1] === 'azul' ? 'azul' : 'blanco'}.png" alt="Filadelfia">
+      return `<article ${g} class="slide txt ${esc(a.tono === 'azul' ? '' : a.tono)}" data-color="${t[0]}"><img class="lg" src="img/logo-${t[1]}.png" alt="Filadelfia">
         <div class="tit">${esc(a.titulo)}</div>${a.acento ? `<div class="ace">${esc(a.acento)}</div>` : ''}${a.texto ? `<div class="txt">${esc(a.texto)}</div>` : ''}</article>`;
     }).join('')}</div>
       ${avisos.length > 1 ? `<div class="dots" id="dots">${avisos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><button class="pausa" data-a="pausar" aria-pressed="${pausado}" aria-label="Pausar avisos">${ic(pausado ? 'play' : 'pausa')}</button>` : ''}</section>`;
@@ -263,20 +299,19 @@ function vInicio() {
   if (VIEJA) html += `<div class="card links">${link('telefono', 'La app tiene una dirección nueva', 'Cámbiate en un minuto, sin perder nada', '#/mas/mudanza')}</div>`;
   const vivo = enVivo();
   if (vivo) html += `<a class="vivo" href="${esc(D.iglesia.redes.youtube_vivo)}" target="_blank" rel="noopener"><span class="pulso"></span><div><b>Estamos en vivo</b><span>${esc(vivo.nombre || vivo.titulo)} por YouTube</span></div></a>`;
+  html += `<nav class="accesos" aria-label="Accesos directos">${[['pez', 'Misiones', '#/misiones'], ['musica', 'Canciones', '#/alabanza'], ['orar', 'Oración', '#/muro'], ['lupa', 'Buscar', '#/buscar']].map(([i, t, u]) => `<a href="${u}"><span class="ic">${ic(i)}</span>${t}</a>`).join('')}</nav>`;
   html += semana();
   html += `<section class="verso dia" aria-label="Versículo del día"><h2 class="lbl">Versículo del día</h2><blockquote>${esc(v.texto)}</blockquote><cite>${esc(v.ref)}${citas(v.ref)[0].cap ? ` <a href="${citas(v.ref)[0].cap}" target="_blank" rel="noopener">Leer el capítulo</a>` : ''}</cite>
     <div class="row"><button class="btn small" data-a="guardar-verso" aria-pressed="${guardado}">${ic(guardado ? 'check' : 'marcador')}${guardado ? 'Guardado' : 'Guardar'}</button><button class="btn small" data-a="compartir-verso">${ic('compartir')}Enviar</button><button class="btn small" data-a="imagen:dia">${ic('imagen')}Imagen</button></div></section>`;
-  html += titulo('Tu lugar') + `<div class="grid2">
-    <a class="tile jov" href="#/jovenes"><img src="img/com/jovenes-blanco.png" alt="Filadelfia, Unión de Jóvenes" loading="lazy"><b>Jóvenes</b><small>${(j => j ? `${DIAS_PL[j.dia]} ${j.hora}` : 'Unión de Jóvenes')(D.reuniones.find(x => x.id === 'jovenes'))}</small></a>
-    <a class="tile ala" href="#/alabanza"><img src="img/com/alabanza-blanco.png" alt="Filadelfia, Ministerio de Alabanza" loading="lazy"><b>Alabanza</b><small>Ensayos y lista</small></a>
-    <a class="tile mis" href="#/misiones"><img src="img/com/misiones-${esOscuro() ? 'blanco' : 'azul'}.png" alt="Filadelfia, Comisión de Misiones" loading="lazy"><b>Misiones</b><small>${esc([D.misiones.titulo, D.misiones.acento, D.misiones.anio].filter(Boolean).join(' '))}</small></a></div>`;
+  const reu = id => (j => j ? `${DIAS_PL[j.dia]} ${j.hora}` : '')(D.reuniones.find(x => x.id === id));
+  html += titulo('Tu lugar') + `<div class="grid2">${[['jovenes', 'Jóvenes', reu('jovenes') || 'Unión de Jóvenes', 'blanco', 'jovenes'], ['femenil', 'Femenil', reu('femenil') || 'Unión Femenil', 'blanco', 'union-femenil'], ['ninez', 'Niñez', 'Y adolescencia', 'blanco', 'ninez-y-adolescencia'], ['alabanza', 'Alabanza', 'Letras y videos', 'blanco', 'alabanza'], ['misiones', 'Misiones', [D.misiones.titulo, D.misiones.acento, D.misiones.anio].filter(Boolean).join(' '), 'blanco', 'misiones']].map(([k, t, d, c, l]) => `<a class="tile" data-org="${k}" href="#/${k}"><img src="img/com/${l}-${c}.png" alt=""><b>${t}</b><small>${esc(d)}</small></a>`).join('')}</div>`;
   const dv = D.jovenes.devocional, leidas = (ls.get('devocional', {})[dv?.titulo] || []).length;
   if (dv?.lecturas?.length) html += `<a class="card invita" href="#/jovenes"><span class="ic">${ic('chispa')}</span><div><b>${esc(dv.titulo)}</b><span>Devocional de jóvenes · ${leidas ? `${leidas} de ${dv.lecturas.length} lecturas` : `${dv.lecturas.length} lecturas cortas`}</span></div>${ic('ir')}</a>`;
   if (ev.length) html += titulo('Próximos eventos', '#/horarios/eventos', 'Ver todos') + `<div class="card list">${ev.map(filaEvento).join('')}</div>`;
   const p = predicas()[0];
   if (p) html += titulo('Último culto', '#/predicas', 'Ver más') + tarjetaPredica(p, true);
   html += tarjetaPlan();
-  html += `<div class="card links">${link('orar', 'Muro de oración', 'Pide oración y ora por otros', '#/muro')}${link('mano', '¿Primera vez?', 'Lo que necesitas para visitarnos', '#/visita')}${(D.turnos.semanas || []).some(s => s.fecha >= n.iso) ? link('turnos', 'Turnos', 'Revisa cuándo te toca servir', '#/horarios/turnos') : ''}</div></main>`;
+  html += `<div class="card links">${link('mano', '¿Primera vez?', 'Lo que necesitas para visitarnos', '#/visita')}<button class="linkrow" data-a="invitar:domingo"><span class="ic">${ic('compartir')}</span><div><b>Invita a alguien</b><span>Envía el día, la hora y la dirección</span></div>${ic('ir')}</button>${(D.turnos.semanas || []).some(s => s.fecha >= n.iso) ? link('turnos', 'Turnos', 'Revisa cuándo te toca servir', '#/horarios/turnos') : ''}</div></main>`;
   return { html, after: iniciarSlides };
 }
 let autoTimer = null, quitarResize = null, pausado = false;
@@ -321,8 +356,8 @@ function filaEvento(e) {
 const SEG_H = [['#/horarios', 'Semana'], ['#/horarios/eventos', 'Eventos'], ['#/horarios/turnos', 'Turnos'], ['#/horarios/cumples', 'Cumpleaños']];
 function vHorarios(sub) {
   const cur = '#/horarios' + (sub ? '/' + sub : '');
-  let h = head('Horarios', 'y agenda', D.iglesia.direccion) + demoBadge() + `<main>${seg(SEG_H, cur)}`;
-  const n = cl();
+  const n = cl(), hay = { '#/horarios/turnos': D.turnos.semanas.some(s => s.fecha >= n.iso), '#/horarios/cumples': D.cumpleanos.length };
+  let h = head('Horarios', 'y agenda', D.iglesia.direccion) + demoBadge() + `<main>${seg(SEG_H.filter(([u]) => u === cur || (hay[u] ?? true)), cur)}`;
   if (!sub) {
     const cambios = (D.cambios || []).filter(c => c.fecha >= n.iso).sort((a, b) => a.fecha.localeCompare(b.fecha));
     if (cambios.length) h += `<div class="card cambio"><h2>Cambios de estos días</h2><div class="list">${cambios.map(c => { const r = D.reuniones.find(x => x.id === c.reunion); return `<div class="item"><div class="body"><b>${fechaLarga(c.fecha)}${r ? ' · ' + esc(r.nombre) : ''}</b><span>${esc([c.suspendida ? 'No habrá reunión' : c.hora ? 'Nuevo horario: ' + c.hora : '', c.nota].filter(Boolean).join(' · '))}</span></div></div>`; }).join('')}</div></div>`;
@@ -334,7 +369,8 @@ function vHorarios(sub) {
       <div class="row"><a class="btn primary" href="${mapa()}" target="_blank" rel="noopener">${ic('mapa')}Abrir mapa</a><a class="btn" href="${waze()}" target="_blank" rel="noopener">Waze</a><button class="btn" data-a="copiar-direccion">Copiar dirección</button></div></div>`;
   } else if (sub === 'eventos') {
     const ev = eventosFuturos();
-    h += ev.length ? `<div class="card list">${ev.map(filaEvento).join('')}</div>` : `<div class="card">${empty('Sin eventos por ahora', 'Cuando se publiquen, aparecerán aquí.')}</div>`;
+    h += ev.length ? `<div class="card list">${ev.map(filaEvento).join('')}</div>` : `<div class="card">${empty('Sin eventos con fecha', 'Cuando se publiquen, aparecerán aquí.')}</div>`;
+    if (avanzadaVigente()) h += titulo('Más adelante') + `<div class="card list">${filaAvanzada(true)}</div>`;
   } else if (sub === 'turnos') {
     const sem = (D.turnos.semanas || []).filter(s => s.fecha >= n.iso).sort((a, b) => a.fecha.localeCompare(b.fecha));
     if (!sem.length) h += `<div class="card">${empty('Aún no hay turnos', 'Los publicamos aquí cada semana.')}</div>`;
@@ -379,7 +415,7 @@ function vEspacio(sub, arg) {
   h += seg(SEG_E, cur);
   if (!sub) {
     const ps = ls.get('oracion', []);
-    h += `<div class="card"><form data-f="pet"><label for="pt" style="margin-top:0">Nueva petición</label><textarea id="pt" name="texto" style="min-height:76px" placeholder="¿Por qué quieres orar?" required></textarea>
+    h += `<div class="card"><form data-f="pet"><label for="pt" style="margin-top:0">Nueva petición</label><textarea id="pt" name="texto" style="min-height:76px" placeholder="¿Por qué quieres orar?" required>${esc(aMedias('pet'))}</textarea>
       <label for="pc">Para</label><select id="pc" name="cat">${CATS.map(c => `<option>${c}</option>`).join('')}</select><div class="row"><button class="btn primary" type="submit">Agregar</button></div></form></div>`;
     const act = ps.filter(p => !p.resp), res = ps.filter(p => p.resp);
     h += titulo('Orando por') + (act.length ? `<div class="card list">${act.map(petItem).join('')}</div>` : `<div class="card">${empty('Nada pendiente', 'Anota aquí lo que quieres presentar a Dios.')}</div>`);
@@ -396,7 +432,7 @@ function vEspacio(sub, arg) {
   } else if (sub === 'versiculos') {
     const vs = ls.get('versos', []);
     h += vs.length ? vs.map((v, i) => `<div class="verso"><blockquote>${esc(v.texto)}</blockquote><cite>${esc(v.ref)}</cite>
-      <div class="row"><button class="btn small" data-a="compartir-guardado:${i}">${ic('compartir')}Enviar</button><button class="btn small" data-a="imagen:${i}">${ic('imagen')}Imagen</button><button class="btn small danger" data-a="quitar-verso:${i}">Quitar</button></div></div>`).join('')
+      <div class="row"><button class="btn small" data-a="compartir-guardado:${esc(v.ref)}">${ic('compartir')}Enviar</button><button class="btn small" data-a="imagen:${esc(v.ref)}">${ic('imagen')}Imagen</button><button class="btn small danger" data-a="quitar-verso:${esc(v.ref)}">Quitar</button></div></div>`).join('')
       : `<div class="card">${empty('Sin versículos guardados', 'Toca «Guardar» en el versículo del día.')}</div>`;
   }
   return { html: h + '</main>', after() { $('#buscar')?.addEventListener('input', e => { const q = llano(e.target.value).trim(); let k = 0; document.querySelectorAll('#lista-notas .item').forEach(x => { x.hidden = !x.dataset.t.includes(q); if (!x.hidden) k++; }); $('#lista-notas').hidden = !k; $('#sin-notas').textContent = k ? '' : 'No hay notas con esa búsqueda.'; }); } };
@@ -458,7 +494,7 @@ function vMuro() {
   h += items.map(m => `<div class="card"><p>${esc(m.texto)}</p><p class="muted" style="margin-top:4px">${esc(m.autor || 'Hermano de la iglesia')} · ${fechaLarga(m.fecha)}</p>
     <div class="row"><button class="btn small ${orando.includes(m.id) ? 'primary' : ''}" data-a="orando:${esc(m.id)}" aria-pressed="${orando.includes(m.id)}">${ic('orar')}${orando.includes(m.id) ? 'Estoy orando' : 'Voy a orar'}</button></div></div>`).join('');
   h += `<div class="card"><h2>Pide que oren por ti</h2><p class="muted">${D.iglesia.whatsapp ? 'Le llega al equipo de oración por WhatsApp.' : 'Al tocar Enviar se abre el menú de compartir de tu teléfono: elige a tu líder o al grupo de oración.'} El equipo decide si se publica aquí.</p>
-    <form data-f="muro"><label for="mt">Tu petición</label><textarea id="mt" name="texto" required style="min-height:90px"></textarea>
+    <form data-f="muro"><label for="mt">Tu petición</label><textarea id="mt" name="texto" required style="min-height:90px">${esc(aMedias('muro'))}</textarea>
     <label class="switch" style="margin:10px 0 0;font-size:.85rem;border:0"><span>Si se publica, que sea sin mi nombre</span><input type="checkbox" name="anon" style="width:auto" checked></label><p class="muted">Quien la reciba sí verá que la enviaste tú.</p>
     <div class="row"><button class="btn primary" type="submit">Enviar</button></div></form></div>${items.length ? '' : '<p class="muted pie">Todavía no hay peticiones publicadas. Cuando las haya, aparecerán aquí.</p>'}</main>`;
   return { html: h };
@@ -469,13 +505,31 @@ const enlaces = (texto, clase) => citas(texto).map(c => c.url ? `<a class="${cla
 function vJovenes() {
   const j = D.jovenes, r = D.reuniones.find(x => x.id === 'jovenes'); const ev = eventosFuturos('jovenes');
   const dv = j.devocional, hechas = ls.get('devocional', {})[dv?.titulo] || [];
-  let h = `<section class="hero" aria-label="Unión de Jóvenes"><a class="back" href="#/inicio">← Inicio</a><img class="logo" src="img/com/jovenes-blanco.png" alt="Filadelfia, Unión de Jóvenes"><h1>Unión de <em>Jóvenes</em></h1>
+  let h = `<section class="hero" aria-label="Unión de Jóvenes"><a class="back" href="#/inicio">← Volver</a><img class="logo" src="img/com/jovenes-blanco.png" alt="Filadelfia, Unión de Jóvenes"><h1>Unión de <em>Jóvenes</em></h1>
     <div class="horas">${r ? `<div><b>${r.hora}</b><span>${DIAS_PL[r.dia]}</span></div>` : ''}<div><b class="dir">San Pedro 352</b><span>La Florida</span></div></div><div class="row"><a class="btn claro" href="${mapa()}" target="_blank" rel="noopener">${ic('mapa')}Cómo llegar</a><button class="btn linea" data-a="invitar:jovenes">${ic('compartir')}Invitar</button></div></section>${demoBadge()}<main>`;
   if (dv) h += titulo('Devocional de la semana') + `<div class="card devo"><h3>${esc(dv.titulo)}</h3><p class="serif">${esc(dv.acento)}</p><p class="muted">${esc(dv.resumen)}</p><p>${enlaces(dv.pasaje, 'tag')}</p>
     <p class="muted avance">${hechas.length ? `Llevas ${hechas.length} de ${dv.lecturas.length} lecturas` : 'Toca una cita para leerla y márcala al terminar'}</p><div class="list">${dv.lecturas.map((l, i) => `<div class="item lectura"><button class="chk${hechas.includes(i) ? ' on' : ''}" data-a="devo:${i}" aria-pressed="${hechas.includes(i)}" aria-label="Leí ${esc(l.ref)}">${hechas.includes(i) ? ic('check') : ''}</button><div class="body">${enlaces(l.ref, 'cita')}<span>${esc(l.para)}</span></div></div>`).join('')}</div><a class="btn full" href="#/espacio/nota/devo">${ic('lapiz')}${ls.get('notas', []).some(n => n.predica === 'devo-' + dv.titulo) ? 'Mi nota' : 'Anotar qué me dice Dios'}</a></div>`;
   if (j.pregunta) h += titulo('Para conversar') + `<div class="verso"><blockquote>${esc(j.pregunta)}</blockquote></div>`;
   if (ev.length) h += titulo('Próximas actividades') + `<div class="card list">${ev.map(filaEvento).join('')}</div>`;
   h += `<a class="btn full" href="${esc(D.iglesia.redes.instagram)}" target="_blank" rel="noopener">${ic('camara')}Síguenos en Instagram</a>`;
+  return { html: h + '</main>' };
+}
+
+// --- Unión Femenil y Niñez y Adolescencia ---
+// Lo que se muestra sale de «organizaciones» en contenido.json, de las reuniones y de los eventos con su «area».
+const ORG = {
+  femenil: { nombre: 'Unión Femenil', h1: 'Unión <em>Femenil</em>', logo: 'union-femenil-blanco', reunion: 'femenil', hola: 'Hola, quiero saber más de la Unión Femenil' },
+  ninez: { nombre: 'Niñez y Adolescencia', h1: 'Niñez y <em>adolescencia</em>', logo: 'ninez-y-adolescencia-blanco', reunion: 'escuela', hola: 'Hola, quiero saber más de Niñez y Adolescencia' }
+};
+function vOrg(k) {
+  const O = ORG[k], o = D.organizaciones[k], r = D.reuniones.find(x => x.id === O.reunion), ev = eventosFuturos(k), L = o.lecturas, hechas = ls.get('devocional', {})[L.titulo] || [];
+  let h = `<section class="hero" aria-label="${O.nombre}"><a class="back" href="#/inicio">← Volver</a><img class="logo" src="img/com/${O.logo}.png" alt="Filadelfia, ${O.nombre}"><h1>${O.h1}</h1>
+    <div class="horas">${r ? `<div><b>${r.hora}</b><span>${DIAS_PL[r.dia]}${k === 'ninez' ? ' · ' + esc(r.nombre) : ''}</span></div>` : ''}<div><b class="dir">San Pedro 352</b><span>La Florida</span></div></div><div class="row"><a class="btn claro" href="${mapa()}" target="_blank" rel="noopener">${ic('mapa')}Cómo llegar</a><button class="btn linea" data-a="invitar:${k}">${ic('compartir')}Invitar</button></div></section>${demoBadge()}<main>`;
+  if (o.resumen) h += `<p class="intro">${esc(o.resumen)}</p>`;
+  if (ev.length) h += titulo('Próximas actividades') + `<div class="card list">${ev.map(filaEvento).join('')}</div>`;
+  if (L.lista.length) h += titulo(L.titulo) + `<div class="card">${L.detalle ? `<p class="muted">${esc(L.detalle)}</p>` : ''}<div class="list">${L.lista.map((l, i) => { const si = hechas.includes(l.ref); return `<div class="item lectura"><button class="chk${si ? ' on' : ''}" data-a="lect:${k}:${i}" aria-pressed="${si}" aria-label="Leímos ${esc(l.ref)}">${si ? ic('check') : ''}</button><div class="body"><b>${esc(l.para)}</b>${enlaces(l.ref, 'cita')}</div></div>`; }).join('')}</div>${L.lista.some(l => hechas.includes(l.ref)) ? `<p class="muted avance">Llevan ${L.lista.filter(l => hechas.includes(l.ref)).length} de ${L.lista.length}</p>` : ''}</div>`;
+  if (o.versiculo) h += `<div class="verso"><blockquote>${esc(o.versiculo.texto)}</blockquote><cite>${esc(o.versiculo.ref)}</cite></div>`;
+  h += `<div class="card links">${r ? `<button class="linkrow" data-a="semanal:${esc(r.id)}"><span class="ic">${ic('calendario')}</span><div><b>Guardar en mi calendario</b><span>${esc(r.nombre)}, todas las semanas</span></div>${ic('ir')}</button>` : ''}${link('sobre', 'Haz una pregunta', D.iglesia.whatsapp ? 'Por WhatsApp' : 'Por Instagram', contacto(O.hola), 1)}</div>`;
   return { html: h + '</main>' };
 }
 
@@ -491,52 +545,64 @@ function vVisita() {
 }
 
 // --- Alabanza ---
-// Es otra app, con su propia instalación: aquí solo va el enlace.
+// Las letras están en otra app, con su propia instalación: aquí solo va el enlace.
 const APP_ALABANZA = 'https://iglesia-filadelfia.github.io/cancionero-filadelfia/';
+// Los ensayos no van aquí: son solo para el ministerio y esta app la ve toda la iglesia.
 function vAlabanza() {
-  const a = D.alabanza; const n = cl();
-  let h = head('Ministerio de', 'Alabanza', 'Ensayos y lista del domingo', '#/inicio') + demoBadge() + `<main>`;
-  h += titulo('Ensayos') + `<div class="card list">${a.ensayos.map(e => `<div class="item reunion" style="--c:var(--dorado)"><div class="when"><b>${e.hora}</b></div><div class="body"><b>${esc(e.nombre)}</b><span>${DIAS[e.dia]}${e.fin ? ' · hasta las ' + e.fin : ''}</span></div></div>`).join('')}</div>`;
-  const s = a.domingo.fecha && a.domingo.fecha < n.iso ? { canciones: [] } : a.domingo;
-  h += titulo('Lista del domingo' + (s.fecha ? ' · ' + fechaLarga(s.fecha) : '')) + (s.canciones.length
-    ? `<div class="card list">${s.canciones.map((c, i) => `<div class="item"><div class="when"><b>${i + 1}</b></div><div class="body"><b>${esc(c)}</b></div></div>`).join('')}<div class="row"><button class="btn small" data-a="compartir-lista">Compartir al grupo</button></div></div>`
-    : `<div class="card">${empty('Aún no hay lista', 'Se publicará durante la semana.')}</div>`);
-  const roles = (D.turnos.semanas || []).filter(x => x.fecha >= n.iso).sort((x, y) => x.fecha.localeCompare(y.fecha))[0];
-  if (roles?.asignaciones?.Alabanza) h += titulo('Turno de alabanza') + `<div class="card"><b>${fechaLarga(roles.fecha)}</b><p class="muted">${esc(roles.asignaciones.Alabanza)}</p></div>`;
-  h += titulo('Para el equipo') + `<div class="card links">${link('musica', 'Ministerio de Alabanza y Adoración', 'Canciones, acordes y servicios · se abre aparte', APP_ALABANZA, 1)}</div>`;
+  const a = D.alabanza, s = a.domingo, conLista = s.canciones.length && (!s.fecha || s.fecha >= cl().iso), yt = a.listas[0]?.url || D.iglesia.redes.youtube;
+  let h = `<section class="hero" aria-label="Ministerio de Alabanza"><a class="back" href="#/inicio">← Volver</a><img class="logo" src="img/com/alabanza-blanco.png" alt="Filadelfia, Ministerio de Alabanza"><h1>Ministerio de <em>Alabanza</em></h1>
+    <p>Las letras de lo que cantamos, para seguirlas en el culto o en tu casa.</p><div class="row"><a class="btn claro" href="${APP_ALABANZA}" target="_blank" rel="noopener">${ic('musica')}Ver las letras</a>${yt ? `<a class="btn linea" href="${esc(yt)}" target="_blank" rel="noopener">${ic('play')}YouTube</a>` : ''}</div></section>${demoBadge()}<main>`;
+  if (conLista) h += titulo(s.fecha ? 'Cantaremos el ' + fechaLarga(s.fecha).toLowerCase() : 'Cantaremos este domingo') + `<div class="card list">${s.canciones.map((c, i) => `<div class="item"><div class="when"><b>${i + 1}</b></div><div class="body"><b>${esc(c)}</b></div></div>`).join('')}<div class="row"><button class="btn small" data-a="compartir-lista">${ic('compartir')}Enviar la lista</button></div></div>`;
+  h += videos('Míranos cantar', a.videos);
+  if (a.listas.length) h += titulo('En YouTube') + `<div class="card links">${a.listas.map(l => link('play', l.titulo, l.detalle || 'Lista de videos', l.url, 1)).join('')}</div>`;
+  h += titulo('La app de letras') + `<div class="card links">${link('musica', 'Ministerio de Alabanza', 'Letras y acordes. Se abre aparte y se puede instalar', APP_ALABANZA, 1)}${link('sobre', '¿Quieres servir cantando o tocando?', D.iglesia.whatsapp ? 'Escríbenos por WhatsApp' : 'Escríbenos por Instagram', contacto('Hola, me gustaría servir en el Ministerio de Alabanza'), 1)}</div>`;
   return { html: h + '</main>' };
 }
 
+// Videos que se ven aquí mismo; al tocar uno se agranda
+const videos = (t, vs) => vs.length ? titulo(t) + `<div class="videos">${vs.map(v => `<div class="vid"><div class="video"><button data-a="video:${esc(v.youtube)}" aria-label="Ver ${esc(v.titulo)}"><img src="https://i.ytimg.com/vi/${esc(v.youtube)}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${ic('play')}</span></button></div><b>${esc(v.titulo)}</b>${v.detalle ? `<small>${esc(v.detalle)}</small>` : ''}</div>`).join('')}</div>` : '';
+
 // --- Misiones ---
 const APP_PESCA = 'https://iglesia-filadelfia.github.io/pesca/';
+const enOracion = t => ls.get('oracion', []).some(p => !p.resp && p.texto === t);
+// La Avanzada se anuncia mientras no termine su año
+const avanzadaVigente = () => !!D.misiones.destino && !(+D.misiones.anio < cl().y);
+function filaAvanzada(enlazada) {
+  const m = D.misiones, dentro = `<div class="when"><b>${esc(String(m.anio || '').slice(-4) || '—')}</b></div><div class="body"><b>${esc([m.titulo, m.acento].filter(Boolean).join(' '))} a ${esc(m.destino)}</b><span>${esc(m.fechas || 'Fecha por confirmar')}</span></div>`;
+  return enlazada ? `<a class="item avz" href="#/misiones">${dentro}${ic('ir')}</a>` : `<div class="item avz">${dentro}</div>`;
+}
 function vMisiones() {
-  const m = D.misiones, ev = eventosFuturos('misiones');
-  let h = `<section class="hero mis" aria-label="Misiones"><a class="back" href="#/inicio">← Inicio</a><img class="logo" src="img/com/misiones-blanco.png" alt="Filadelfia, Comisión de Misiones"><h1><em>${esc(m.titulo)}</em> ${esc(m.acento)}</h1>
-    <div class="horas">${m.destino ? `<div><b>${esc(m.destino)}</b><span>Nuestro destino</span></div>` : ''}${m.anio || m.fechas ? `<div><b>${esc(m.anio || 'Fecha')}</b><span>${esc(m.fechas || 'Fecha por confirmar')}</span></div>` : ''}</div><div class="row"><a class="btn claro" href="${esc(contacto('Hola, quiero saber cómo participar en la Avanzada Misionera'))}" target="_blank" rel="noopener">${ic(D.iglesia.whatsapp ? 'mano' : 'camara')}Escríbenos</a><button class="btn linea" data-a="invitar:misiones">${ic('compartir')}Compartir</button></div></section>${demoBadge()}<main>`;
+  const m = D.misiones, hoy = cl().iso, ev = eventosFuturos('misiones'), vienen = m.pasos.filter(x => x.fecha >= hoy), hechos = m.pasos.filter(x => x.fecha < hoy).reverse();
+  const paso = x => { const f = parseISO(x.fecha); return `<div class="item evento"><div class="when"><b>${f.d}</b><small>${MESES[f.m - 1].slice(0, 3)}</small></div><div class="body"><b>${esc(x.titulo)}</b>${[x.lugar, x.detalle].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}</div></div>`; };
+  let h = `<section class="hero" aria-label="Misiones"><a class="back" href="#/inicio">← Volver</a><img class="logo" src="img/com/misiones-blanco.png" alt="Filadelfia, Comisión de Misiones"><h1><em>${esc(m.titulo)}</em> ${esc(m.acento)}</h1>
+    <div class="horas">${m.destino ? `<div><b>${esc(m.destino)}</b><span>Nuestro destino</span></div>` : ''}${m.anio || m.fechas ? `<div><b>${esc(m.anio || 'Fecha')}</b><span>${esc(m.fechas || 'Fecha por confirmar')}</span></div>` : ''}</div><div class="row"><a class="btn claro" href="${esc(contacto('Hola, quiero saber cómo participar en la Avanzada Misionera'))}" target="_blank" rel="noopener">${ic('sobre')}Quiero participar</a><button class="btn linea" data-a="invitar:misiones">${ic('compartir')}Compartir</button></div></section>${demoBadge()}<main>`;
   if (m.resumen) h += `<p class="intro">${esc(m.resumen)}</p>`;
-  if (ev.length) h += titulo('Próximas actividades') + `<div class="card list">${ev.map(filaEvento).join('')}</div>`;
-  if (m.pasos.length) h += titulo(m.pasos.some(x => x.fecha >= cl().iso) ? 'Cómo nos preparamos' : 'Así nos hemos preparado') + `<div class="card list">${m.pasos.map(x => { const f = parseISO(x.fecha); return `<div class="item evento"><div class="when"><b>${f.d}</b><small>${MESES[f.m - 1].slice(0, 3)}</small></div><div class="body"><b>${esc(x.titulo)}</b>${[x.lugar, x.detalle].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}</div></div>`; }).join('')}</div>`;
+  if (ev.length || vienen.length || avanzadaVigente()) h += titulo('Lo que viene') + `<div class="card list">${ev.map(filaEvento).join('')}${vienen.map(paso).join('')}${avanzadaVigente() ? filaAvanzada() : ''}</div>`;
+  h += titulo('Salir a visitar') + `<div class="card pesca"><span class="ic">${ic('pez')}</span><div><h3>Pesca</h3><p class="muted">Anota a las personas que quieren una visita o conocer la iglesia. Guarda aunque no haya señal.</p></div><a class="btn primary full" href="${APP_PESCA}" target="_blank" rel="noopener">Abrir Pesca</a></div>`;
+  if (m.oracion.length) h += titulo('Ora por las misiones') + `<div class="card list">${m.oracion.map((t, i) => { const si = enOracion(t); return `<div class="item lectura"><button class="chk${si ? ' on' : ''}" data-a="orar-mision:${i}" aria-pressed="${si}" aria-label="Sumar a mis oraciones: ${esc(t)}">${si ? ic('check') : ''}</button><div class="body"><b>${esc(t)}</b></div></div>`; }).join('')}</div><p class="muted pie">Marca un motivo y quedará en <a href="#/espacio">Mi espacio</a>, en tus oraciones.</p>`;
+  h += videos('Donde ya hemos ido', m.videos);
+  if (hechos.length) h += titulo('Así nos hemos preparado') + `<div class="card list">${hechos.map(paso).join('')}</div>`;
   if (m.versiculo?.texto) h += `<div class="verso"><blockquote>${esc(m.versiculo.texto)}</blockquote><cite>${esc(m.versiculo.ref)}</cite></div>`;
-  h += titulo('Para el equipo') + `<div class="card links">${link('pez', 'Abrir Pesca', 'Para anotar a quienes quieren una visita · se abre aparte', APP_PESCA, 1)}</div>`;
   return { html: h + '</main>' };
 }
 
 // --- Más ---
 function link(i, t, s, href, ext) { return `<a class="linkrow" href="${esc(href)}" ${ext ? 'target="_blank" rel="noopener"' : ''}><span class="ic">${ic(i)}</span><div><b>${esc(t)}</b><span>${esc(s)}</span></div>${ic('ir')}</a>`; }
-const LOGO_COM = { 'Jóvenes': 'jovenes', 'Unión Femenil': 'union-femenil', 'Niñez y adolescencia': 'ninez-y-adolescencia', 'Evangelismo': 'misiones', 'Alabanza': 'alabanza' };
+const LOGO_COM = { 'Jóvenes': 'jovenes', 'Unión Femenil': 'union-femenil', 'Niñez y adolescencia': 'ninez-y-adolescencia', 'Evangelismo': 'misiones', 'Misiones': 'misiones', 'Alabanza': 'alabanza' };
+const ZONA_COM = { 'Jóvenes': '#/jovenes', 'Unión Femenil': '#/femenil', 'Niñez y adolescencia': '#/ninez', 'Misiones': '#/misiones', 'Evangelismo': '#/misiones', 'Alabanza': '#/alabanza' };
 const OFR = { banco: 'Banco', tipo: 'Tipo de cuenta', numero: 'Número de cuenta', rut: 'RUT', titular: 'Titular', correo: 'Correo' };
 function vMas(sub) {
   const R = D.iglesia.redes, o = D.iglesia.ofrendas; const tieneOfr = o && (o.numero || o.banco);
   if (sub === 'nosotros') {
     return { html: head('Quiénes', 'somos', '', '#/mas') + `<main><section class="lema"><p>${esc(D.iglesia.lema)}</p><span>Iglesia Bautista · La Florida · desde ${esc(D.iglesia.fundacion)}</span></section>
       <p class="intro">Somos una iglesia bautista en La Florida, Santiago. Nos reunimos en ${esc(D.iglesia.direccion.split(',')[0])}.</p>
-      ${titulo('Comisiones')}<div class="card list">${D.comisiones.map(c => `<div class="item reunion" style="--c:${c.color}"><div class="body"><b>${esc(c.nombre)}</b><span>${esc(c.detalle)}</span></div>${LOGO_COM[c.nombre] ? `<img class="lcom" src="img/com/${LOGO_COM[c.nombre]}-${esOscuro() ? 'blanco' : 'azul'}.png" alt="" loading="lazy">` : ''}</div>`).join('')}</div><a class="btn full primary" href="#/visita">Quiero visitarlos</a></main>` };
+      ${titulo('Comisiones')}<div class="card list">${D.comisiones.map(c => { const z = ZONA_COM[c.nombre], e = z ? 'a' : 'div'; return `<${e} class="item reunion"${z ? ` href="${z}"` : ''} style="--c:${c.color};text-decoration:none"><div class="body"><b>${esc(c.nombre)}</b><span>${esc(c.detalle)}</span></div>${LOGO_COM[c.nombre] ? `<img class="lcom" src="img/com/${LOGO_COM[c.nombre]}-${esOscuro() ? 'blanco' : 'negro'}.png" alt="" loading="lazy">` : ''}</${e}>`; }).join('')}</div><a class="btn full primary" href="#/visita">Quiero visitarlos</a></main>` };
   }
   if (sub === 'ajustes') {
     return { html: head('Ajustes', '', 'Tema y tamaño de letra', '#/mas') + `<main><div class="card"><h2>Tema</h2><div class="row">${[['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([k, n]) => `<button class="btn ${cfg.tema === k ? 'primary' : ''}" data-a="tema:${k}" aria-pressed="${cfg.tema === k}">${n}</button>`).join('')}</div></div>
       <div class="card"><h2>Tamaño de letra</h2><div class="row" style="align-items:center"><button class="btn" data-a="tam:-1" aria-label="A−, letra más chica"${cfg.tam <= 14 ? ' disabled' : ''}>A−</button><b style="flex:1;text-align:center">${cfg.tam === 16 ? 'Normal' : cfg.tam + ' px'}</b><button class="btn" data-a="tam:1" aria-label="A+, letra más grande"${cfg.tam >= 24 ? ' disabled' : ''}>A+</button></div>
       <p class="muted" style="margin-top:10px">Así se ve este texto con el tamaño elegido.</p></div>
-      <div class="card"><h2>Mis datos</h2><p class="muted">Tus notas, peticiones y lecturas están solo en este teléfono. Guarda una copia antes de cambiar de equipo.</p><div class="row"><button class="btn" data-a="copia-guardar">Guardar copia</button><label class="btn" tabindex="0">Recuperar copia<input id="copia" type="file" accept=".json,application/json" class="sr"></label><button class="btn danger" data-a="borrar-todo">Borrar mis datos</button></div></div></main>` };
+      <div class="card"><h2>Mis datos</h2><p class="muted">Tus notas, peticiones y lecturas están solo en este teléfono. Guarda una copia antes de cambiar de equipo.</p><div class="row"><button class="btn" data-a="copia-guardar">Guardar copia</button><button class="btn" data-a="copia-elegir">Recuperar copia</button><input id="copia" type="file" accept=".json,application/json" hidden><button class="btn danger" data-a="borrar-todo">Borrar mis datos</button></div></div></main>` };
   }
   if (sub === 'mudanza') {
     return { html: head('Dirección', 'nueva', 'La app se mudó a la cuenta de la iglesia', '#/inicio') + `<main>
@@ -556,7 +622,7 @@ function vMas(sub) {
       <div class="card"><h3 aria-level="2">${ios ? 'En Android' : 'En iPhone'}</h3><p class="muted">${ios ? 'Chrome → tres puntos → Instalar app.' : 'Safari → Compartir → Agregar a pantalla de inicio.'}</p></div></main>` };
   }
   let h = head('Más', '', D.iglesia.nombre) + `<main>
-    <div class="card links">${link('chispa', 'Jóvenes', 'Unión de Jóvenes', '#/jovenes')}${link('musica', 'Ministerio de Alabanza', 'Ensayos y lista del domingo', '#/alabanza')}${link('pez', 'Misiones', 'La Avanzada y la app Pesca', '#/misiones')}${link('orar', 'Muro de oración', 'Pide oración y ora por otros', '#/muro')}</div>
+    <div class="card links">${link('lupa', 'Buscar', 'Encuentra cualquier cosa en la app', '#/buscar')}${link('pez', 'Misiones', 'Lo que viene, la Avanzada y Pesca', '#/misiones')}${link('musica', 'Alabanza', 'Letras y videos de las canciones', '#/alabanza')}${link('chispa', 'Jóvenes', 'Devocional y actividades', '#/jovenes')}${link('personas', 'Unión Femenil', 'Reuniones y lecturas', '#/femenil')}${link('espacio', 'Niñez y Adolescencia', 'Historias para leer en familia', '#/ninez')}${link('orar', 'Muro de oración', 'Pide oración y ora por otros', '#/muro')}</div>
     ${titulo('Nuestra iglesia')}<div class="card links">${link('mano', '¿Primera vez?', 'Lo que necesitas para visitarnos', '#/visita')}${link('personas', 'Quiénes somos', 'Nuestro lema y comisiones', '#/mas/nosotros')}${link('mapa', 'Cómo llegar', D.iglesia.direccion, mapa(), 1)}
       ${D.iglesia.whatsapp ? link('mano', 'Escríbenos por WhatsApp', 'Conversemos', wa('Hola, escribo desde la app de Filadelfia.'), 1) : ''}${D.iglesia.correo ? link('correo', 'Correo', D.iglesia.correo, 'mailto:' + D.iglesia.correo) : ''}</div>
     ${titulo('Síguenos')}<div class="card links">${link('play', 'YouTube', '@ibfiladelfialf', R.youtube, 1)}${link('camara', 'Instagram', '@ibfiladelfia.lf', R.instagram, 1)}${link('facebook', 'Facebook', 'Iglesia Bautista Filadelfia de La Florida', R.facebook, 1)}${link('musica', 'TikTok', '@iglbautistafiladelfia', R.tiktok, 1)}${link('enlace', 'Todos nuestros enlaces', 'Linktree', R.linktree, 1)}</div>`;
@@ -565,6 +631,57 @@ function vMas(sub) {
     <button class="linkrow" data-a="compartir-app"><span class="ic">${ic('compartir')}</span><div><b>Compartir la app</b><span>Envía el enlace a alguien</span></div>${ic('ir')}</button></div>
     <p class="firma">${esc(D.iglesia.lema)}</p></main>`;
   return { html: h };
+}
+
+// --- Buscador: todo lo que hay en la app, más las notas de la persona ---
+let consulta = '';
+function indice() {
+  const R = D.iglesia.redes, I = (i, t, s, u, k = '', ext) => ({ i, t, s, u, ext, k: llano([t, s, k].join(' ')) });
+  return [
+    I('horarios', 'Horarios', 'Todas las reuniones de la semana', '#/horarios', 'culto hora cuando reunion dia'),
+    I('calendario', 'Eventos', 'Lo que viene en la iglesia', '#/horarios/eventos', 'actividades agenda fechas proximos'),
+    ...(D.turnos.semanas.some(s => s.fecha >= cl().iso) ? [I('turnos', 'Turnos', 'Cuándo te toca servir', '#/horarios/turnos', 'servir servicio turno')] : []),
+    ...(D.cumpleanos.length ? [I('calendario', 'Cumpleaños', 'Los de este mes', '#/horarios/cumples', 'cumple')] : []),
+    I('mapa', 'Cómo llegar', D.iglesia.direccion, mapa(), 'direccion mapa donde ubicacion waze templo', 1),
+    I('pez', 'Misiones', 'Lo que viene y la Avanzada Misionera', '#/misiones', 'evangelismo viaje chiloe misionero ' + D.misiones.destino),
+    I('pez', 'Pesca', 'Anotar a quien quiere una visita', APP_PESCA, 'misiones visitar visitas evangelismo personas app', 1),
+    I('musica', 'Letras de las canciones', 'La app del Ministerio de Alabanza', APP_ALABANZA, 'letra canciones coros himnos acordes cantar cancionero', 1),
+    I('musica', 'Alabanza', 'Letras y videos de las canciones', '#/alabanza', 'musica youtube coro'),
+    I('chispa', 'Jóvenes', 'Devocional y actividades', '#/jovenes', 'union adolescentes ' + (D.jovenes.devocional?.titulo || '')),
+    I('personas', 'Unión Femenil', 'Reuniones y lecturas', '#/femenil', 'mujeres damas hermanas senoras'),
+    I('espacio', 'Niñez y Adolescencia', 'Historias para leer en familia', '#/ninez', 'ninos ninas hijos familia escuela dominical infantil'),
+    I('orar', 'Muro de oración', 'Pide oración y ora por otros', '#/muro', 'orar peticion pedir rogar'),
+    I('espacio', 'Mis oraciones', 'Lo que estoy presentando a Dios', '#/espacio', 'orar peticion mi espacio privado'),
+    I('libro', 'Lectura bíblica', 'Planes para leer la Biblia', '#/espacio/lectura', 'biblia plan capitulo leer evangelio salmos'),
+    I('lapiz', 'Mis notas', 'Lo que anoté en los cultos', '#/espacio/notas', 'apuntes escribir predica'),
+    I('marcador', 'Versículos guardados', 'Los que marqué', '#/espacio/versiculos', 'biblia texto'),
+    I('predicas', 'Prédicas y cultos', 'Vuelve a verlos', '#/predicas', 'video youtube sermon mensaje grabacion'),
+    I('mano', '¿Primera vez?', 'Lo que necesitas para visitarnos', '#/visita', 'visitar nuevo conocer bienvenido'),
+    I('personas', 'Quiénes somos', 'Nuestro lema y comisiones', '#/mas/nosotros', 'iglesia historia ministerios comision'),
+    I('letra', 'Ajustes', 'Tema, tamaño de letra y copia de mis datos', '#/mas/ajustes', 'grande oscuro claro respaldo borrar configuracion'),
+    I('telefono', 'Instalar en mi teléfono', 'Gratis, sin tienda', '#/mas/instalar', 'descargar bajar app iphone android qr'),
+    ...[['play', 'youtube', 'YouTube'], ['camara', 'instagram', 'Instagram'], ['facebook', 'facebook', 'Facebook'], ['musica', 'tiktok', 'TikTok']].filter(x => R[x[1]]).map(([i, k, t]) => I(i, t, 'Nuestra cuenta', R[k], 'redes siguenos', 1)),
+    ...D.reuniones.map(r => I('horarios', r.nombre, `${DIAS_PL[r.dia]} a las ${r.hora}${r.online ? ' · ' + r.online : ''}`, '#/horarios', DIAS[r.dia] + ' culto')),
+    ...eventosFuturos().map(e => I('calendario', e.titulo, [fechaLarga(e.fecha), e.hora, e.lugar].filter(Boolean).join(' · '), '#/horarios/eventos', 'evento actividad ' + (e.detalle || ''))),
+    ...[['alabanza', 'cancion'], ['misiones', 'viaje']].flatMap(([z, k]) => D[z].videos.map(v => I('play', v.titulo, v.detalle || 'Video', 'https://youtu.be/' + v.youtube, `youtube video ${z} ${k}`, 1))),
+    ...predicas().map(p => I('play', p.titulo, [fechaLarga(p.fecha), p.predicador, p.pasaje].filter(Boolean).join(' · '), 'https://youtu.be/' + p.youtube, 'predica culto video', 1)),
+    ...ls.get('notas', []).map(n => I('lapiz', n.titulo || 'Sin título', 'Mi nota · ' + fechaLarga(n.fecha), '#/espacio/nota/' + n.id, [n.pasaje, n.predicador, n.texto].join(' '))),
+    ...D.versiculos.map(v => I('libro', v.ref, v.texto, citas(v.ref)[0].cap || '#/inicio', 'versiculo biblia', !!citas(v.ref)[0].cap))
+  ];
+}
+function resultados(q) {
+  const todas = llano(q).split(/[^a-z0-9ñ:]+/).filter(Boolean), utiles = todas.filter(x => !/^(de|la|el|los|las|a|al|en|y|o|del|que|un|una|es|son|hay|como|cual|donde|cuando|para|por|con|mi|mis|puedo|quiero|ver|se|me)$/.test(x)), ps = utiles.length ? utiles : todas;
+  if (!ps.length) return titulo('Lo más buscado') + `<div class="card links">${indice().slice(0, 7).map(x => link(x.i, x.t, x.s, x.u, x.ext)).join('')}</div>`;
+  // primero lo que coincide en el nombre; una cita como «Juan 3:16» se abre directo en la Biblia
+  const peso = x => { const t = ' ' + llano(x.t); return ps.every(p => t.includes(' ' + p)) ? 0 : ps.some(p => t.includes(' ' + p)) ? 1 : 2; };
+  const cita = citas(q.replace(/(\d)\.(\d)/g, '$1:$2'))[0], hay = indice().filter(x => ps.every(p => (' ' + x.k).includes(' ' + p) || (p.length > 3 && x.k.includes(p)))).map((x, i) => [peso(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 20).map(x => x[2]);
+  if (cita?.url) hay.splice(0, hay.length, { i: 'libro', t: cita.ref, s: 'Leer en la Biblia (RVR1960)', u: cita.url, ext: 1 }, ...hay.filter(x => x.t !== cita.ref));
+  return hay.length ? `<div class="card links">${hay.map(x => link(x.i, x.t, x.s, x.u, x.ext)).join('')}</div>`
+    : `<div class="card">${empty('No encontramos eso', 'Prueba con otra palabra, por ejemplo «horarios», «letras» o «Salmo 23».')}</div>`;
+}
+function vBuscar() {
+  return { html: head('Buscar', '', '', '#/inicio') + `<main><label class="buscar"><span class="sr">Buscar en la app</span>${ic('lupa')}<input id="q" type="search" value="${esc(consulta)}" placeholder="Horarios, letras, Salmo 23…" autocomplete="off" enterkeyhint="search"></label><div id="res" class="res" aria-live="polite">${resultados(consulta)}</div></main>`,
+    after() { $('#q').addEventListener('input', e => { consulta = e.target.value; $('#res').innerHTML = resultados(consulta); }); $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); }); } };
 }
 
 // ---------- ruteo ----------
@@ -581,13 +698,16 @@ function render(irArriba = false) {
     case 'predicas': v = vPredicas(); break;
     case 'espacio': v = vEspacio(s, a); break;
     case 'muro': v = vMuro(); tab = 'mas'; break;
+    case 'buscar': v = vBuscar(); tab = 'inicio'; break;
     case 'visita': v = vVisita(); tab = 'inicio'; break;
     case 'jovenes': v = vJovenes(); tab = 'inicio'; break;
     case 'alabanza': v = vAlabanza(); tab = 'inicio'; break;
+    case 'femenil': case 'ninez': v = vOrg(p); tab = 'inicio'; break;
     case 'misiones': v = vMisiones(); tab = 'inicio'; break;
     case 'mas': v = vMas(s); break;
     default: v = vInicio(); tab = 'inicio';
   }
+  if (zona !== (ZONAS.includes(p) ? p : '')) { zona = ZONAS.includes(p) ? p : ''; pintarZona(); }
   // al repintar la misma pantalla se conserva lo que se está escribiendo, el foco y la posición
   const nueva = irArriba === true, campos = nueva ? [] : [...document.querySelectorAll('#app textarea[id], #app select[id], #app input[id]:not([type=file])')].map(x => [x.id, x.type === 'checkbox' ? x.checked : x.value]);
   const act = document.activeElement, foco = nueva ? null : act?.dataset?.a ? `[data-a="${CSS.escape(act.dataset.a)}"]` : act?.id && act.closest('#app') ? '#' + CSS.escape(act.id) : null;
@@ -600,10 +720,10 @@ function render(irArriba = false) {
   const t = $('#app h1'); document.title = p === 'inicio' || !parts[0] || !t?.textContent ? 'Filadelfia' : `${t.textContent.trim()} · Filadelfia`;
   window.scrollTo(0, nueva ? 0 : y);   // solo sube al cambiar de pantalla; al tocar un botón se queda donde estaba
   if (nueva && t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } else if (foco) $(foco)?.focus({ preventScroll: true });
-  pintado = cl().iso + !!enVivo();
+  pintado = reloj();
 }
 // La app puede quedar abierta días: al volver, o cada minuto, se pone al día sola
-function alDia() { if (D && !document.hidden && pintado !== cl().iso + !!enVivo() && !ocupado()) render(); }
+function alDia() { if (D && !document.hidden && pintado !== reloj() && !ocupado()) render(); }
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden) return; alDia();
   if (Date.now() - ultimaCarga > 9e5 && !ocupado()) { try { const antes = JSON.stringify(D); await cargar(); if (JSON.stringify(D) !== antes && !ocupado()) render(); } catch { } }
@@ -615,7 +735,9 @@ let reposo; const CAMPO = 'textarea,select,input:not([type=checkbox],[type=radio
 document.addEventListener('focusin', e => { if (e.target.matches?.(CAMPO)) { clearTimeout(reposo); document.body.classList.add('escribiendo'); } });
 document.addEventListener('focusout', () => { clearTimeout(reposo); reposo = setTimeout(() => { if (!document.activeElement?.matches(CAMPO)) document.body.classList.remove('escribiendo'); }, 350); });
 // Al volver atrás se vuelve al punto donde se estaba; al entrar por un enlace se parte de arriba.
-const alturas = new Map(); let rutaAhora = location.hash, porEnlace = false;
+// «Volver» regresa a la pantalla de donde se vino; si se entró directo por un enlace, usa el destino escrito en el botón.
+const alturas = new Map(), camino = []; let rutaAhora = location.hash, porEnlace = false;
+document.addEventListener('click', e => { const a = e.target.closest?.('a.back'); if (a && camino.length) { e.preventDefault(); history.back(); } });
 history.scrollRestoration = 'manual';
 window.addEventListener('scroll', () => alturas.set(rutaAhora, window.scrollY), { passive: true });
 document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (a && !a.matches('.back') && a.getAttribute('href') !== location.hash) porEnlace = true; }, true);
@@ -623,6 +745,7 @@ window.addEventListener('hashchange', () => {
   if (recargar) { location.reload(); return; }
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   const y = porEnlace ? 0 : alturas.get(location.hash) || 0;
+  if (porEnlace) camino.push(rutaAhora); else if (camino.at(-1) === location.hash) camino.pop(); else camino.length = 0;
   porEnlace = false; rutaAhora = location.hash; render(true); if (y) window.scrollTo(0, y);
 });
 
@@ -635,19 +758,21 @@ document.addEventListener('click', e => {
   switch (a) {
     case 'dia': { diaSel = arg; const x = $('.dias')?.scrollLeft, t = document.createElement('template'); t.innerHTML = semana(); $('.card.semana').replaceWith(t.content.querySelector('.card.semana')); $('.dias').scrollLeft = x; $(`[data-a="dia:${CSS.escape(arg)}"]`)?.focus({ preventScroll: true }); break; }
     case 'pausar': pausado = !pausado; el.setAttribute('aria-pressed', pausado); el.innerHTML = ic(pausado ? 'play' : 'pausa'); break;
-    case 'imagen': { const v = arg === 'dia' ? verso() : ls.get('versos', [])[+arg]; if (v) hojaImagen(v); break; }
+    case 'imagen': { const v = arg === 'dia' ? verso() : ls.get('versos', []).find(x => x.ref === arg); if (v) hojaImagen(v); break; }
     case 'copiar-direccion': navigator.clipboard.writeText(D.iglesia.direccion).then(() => toast('Dirección copiada'), () => toast(D.iglesia.direccion)); break;
     case 'semanal': { const r = D.reuniones.find(x => x.id === arg), hoy = cl(); if (r) descargarICS({ id: 'semanal-' + r.id, titulo: `${r.nombre} · Filadelfia`, fecha: sumar(hoy.iso, (r.dia - hoy.wd + 7) % 7), hora: r.hora, lugar: r.online || D.iglesia.direccion, semanal: true, detalle: D.cambios.filter(c => !c.suspendida && c.hora && c.hora !== r.hora && (c.reunion === r.id || c.reunion === '*') && parseISO(c.fecha).wd === r.dia).map(c => `El ${fechaLarga(c.fecha).toLowerCase()} es a las ${c.hora}.`).join(' '), menos: D.cambios.filter(c => c.suspendida && (c.reunion === r.id || c.reunion === '*') && parseISO(c.fecha).wd === r.dia).map(c => `${c.fecha.replace(/-/g, '')}T${r.hora.replace(':', '')}00`) }); break; }
     case 'plan': { const g = ls.get('plan', null), fin = g?.id === arg && g.hechos?.length >= capitulos(PLANES.find(p => p.id === arg)).length; if (g?.id !== arg || (fin && confirm('Ya terminaste este plan. ¿Empezarlo de nuevo?'))) { if (!fin && g?.hechos?.length && !confirm('Se empezará un plan nuevo y el avance del actual se borrará. ¿Seguir?')) break; if (!ls.set('plan', { id: arg, hechos: [] })) break; } if (location.hash === '#/espacio/lectura') render(true); else location.hash = '#/espacio/lectura'; break; }
     case 'leido': case 'cap': { const g = ls.get('plan', null); if (!g) break; const s = new Set(g.hechos), i = +arg; if (a === 'cap' && s.has(i)) s.delete(i); else s.add(i); g.hechos = [...s]; const libro = el.closest('details')?.dataset.libro; if (libro) librosTocados.set(libro, true); if (ls.set('plan', g) && a === 'leido') toast('Leído'); render(); if (a === 'leido') $('[data-a^="leido:"]')?.focus({ preventScroll: true }); break; }
+    case 'lect': { const [k, i] = arg.split(':'), { titulo: t, lista } = D.organizaciones[k].lecturas, ref = lista[+i]?.ref, g = ls.get('devocional', {}), s = new Set(g[t] || []); if (!ref) break; s.has(ref) ? s.delete(ref) : s.add(ref); ls.set('devocional', { ...g, [t]: [...s] }); render(); break; }
     case 'devo': { const t = D.jovenes.devocional.titulo, g = ls.get('devocional', {}), s = new Set(g[t] || []); s.has(+arg) ? s.delete(+arg) : s.add(+arg); ls.set('devocional', { ...g, [t]: [...s] }); render(); break; }
     case 'copia-guardar': guardarCopia(); break;
+    case 'copia-elegir': $('#copia').click(); break;
     case 'guardar-verso': { const v = verso(), l = ls.get('versos', []); if (!l.some(x => x.ref === v.ref)) { l.unshift(v); if (ls.set('versos', l)) toast('Guardado en Mi espacio'); } else { ls.set('versos', l.filter(x => x.ref !== v.ref)); toast('Quitado de tus versículos'); } const si = ls.get('versos', []).some(x => x.ref === v.ref); el.setAttribute('aria-pressed', si); el.innerHTML = ic(si ? 'check' : 'marcador') + (si ? 'Guardado' : 'Guardar'); break; }
     case 'compartir-verso': { const v = verso(); compartir(`«${v.texto}»\n— ${v.ref} (RVR1960)\n\nIglesia Bautista Filadelfia`); break; }
-    case 'compartir-guardado': { const v = ls.get('versos', [])[+arg]; if (v) compartir(`«${v.texto}»\n— ${v.ref} (RVR1960)`); break; }
-    case 'quitar-verso': { const l = ls.get('versos', []); l.splice(+arg, 1); ls.set('versos', l); render(); break; }
+    case 'compartir-guardado': { const v = ls.get('versos', []).find(x => x.ref === arg); if (v) compartir(`«${v.texto}»\n— ${v.ref} (RVR1960)`); break; }
+    case 'quitar-verso': ls.set('versos', ls.get('versos', []).filter(x => x.ref !== arg)); render(); break;
     case 'ics': { const ev = D.eventos.find(x => x.id === arg); if (ev) descargarICS(ev); break; }
-    case 'compartir-evento': { const e = D.eventos.find(x => x.id === arg); if (e) compartir(`${e.titulo}\n${fechaLarga(e.fecha)}${e.hora ? ', ' + e.hora + ' h' : ''}\n${e.lugar || D.iglesia.direccion}${e.detalle ? '\n\n' + e.detalle : ''}\n\nIglesia Bautista Filadelfia`, e.titulo); break; }
+    case 'compartir-evento': { const e = D.eventos.find(x => x.id === arg); if (e) compartir(`${e.titulo}\n${fechaLarga(e.fecha)}${e.hora ? ', ' + e.hora + ' h' : ''}\n${e.lugar || D.iglesia.direccion}${e.detalle ? '\n\n' + e.detalle : ''}\n\nIglesia Bautista Filadelfia\n${sitioApp()}#/${e.area === 'misiones' ? 'misiones' : 'horarios/eventos'}`, e.titulo); break; }
     case 'video': { const box = el.closest('.video'); box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(arg)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Video"></iframe>`; break; }
     case 'nota-del': { if (confirm('¿Borrar esta nota?')) { ls.del('borrador.' + arg); ls.set('notas', ls.get('notas', []).filter(n => n.id !== arg)); location.hash = '#/espacio/notas'; } break; }
     case 'nota-guia': { const t = $('#nx'), g = ['¿Qué dice el pasaje?', '¿Qué me dice a mí?', '¿Qué voy a hacer esta semana?'].filter(q => !t.value.includes(q)); if (g.length) { t.value = (t.value.trim() ? t.value.trimEnd() + '\n\n' : '') + g.join('\n\n\n') + '\n'; t.dispatchEvent(new Event('input', { bubbles: true })); const p = t.value.indexOf(g[0]) + g[0].length + 1; t.focus(); t.setSelectionRange(p, p); } else t.focus(); break; }
@@ -655,53 +780,60 @@ document.addEventListener('click', e => {
       const sitio = sitioApp(), j = D.reuniones.find(x => x.id === 'jovenes');
       if (arg === 'misiones') { const m = D.misiones; compartir(`${[m.titulo, m.acento, m.anio].filter(Boolean).join(' ')}${m.destino ? ' · ' + m.destino : ''}\n${m.resumen || ''}\n\n${sitio}#/misiones`, 'Avanzada Misionera'); break; }
       if (arg === 'jovenes') { compartir(`Te invito a la Unión de Jóvenes\n${j ? `${DIAS_PL[j.dia]}, ${j.hora} h\n` : ''}${D.iglesia.direccion}\n\n${sitio}#/jovenes`, 'Unión de Jóvenes'); break; }
+      if (ORG[arg]) { const O = ORG[arg], r = D.reuniones.find(x => x.id === O.reunion); compartir(`${O.nombre} · Iglesia Bautista Filadelfia\n${r ? `${DIAS_PL[r.dia]}, ${r.hora} h\n` : ''}${D.iglesia.direccion}\n\n${sitio}#/${arg}`, O.nombre); break; }
       const f = proximoDomingo(), a = reunionesEn(f).find(x => x.id === 'adoracion' && !x.suspendida);
       compartir(`Te invito a la Iglesia Bautista Filadelfia\n${a ? `${fechaLarga(f)}, ${a.hora} h\n` : ''}${D.iglesia.direccion}\n\n${sitio}#/visita`, 'Iglesia Bautista Filadelfia'); break;
     }
-    case 'nota-share': { const n = ls.get('notas', []).find(x => x.id === arg); if (n) compartir(`${n.titulo}\n${[n.pasaje, n.predicador].filter(Boolean).join(' · ')}\n\n${n.texto}`, n.titulo); break; }
+    case 'nota-share': { const f = el.closest('form[data-f=nota]'), n = f ? Object.fromEntries(new FormData(f)) : ls.get('notas', []).find(x => x.id === arg); if (n) compartir(`${n.titulo}\n${[n.pasaje, n.predicador].filter(Boolean).join(' · ')}\n\n${n.texto}`, n.titulo); break; }
     case 'pet-toggle': { const l = ls.get('oracion', []); const p = l.find(x => x.id === arg); if (p) { p.resp = p.resp ? null : cl().iso; if (ls.set('oracion', l) && p.resp) toast('¡Gloria a Dios!'); render(); } break; }
     case 'pet-del': { if (confirm('¿Borrar esta petición?')) { ls.set('oracion', ls.get('oracion', []).filter(x => x.id !== arg)); render(); } break; }
     case 'orando': { const l = ls.get('orando', []); const i = l.indexOf(arg); if (i < 0) l.push(arg); else l.splice(i, 1); ls.set('orando', l); render(); break; }
+    case 'orar-mision': { const t = D.misiones.oracion[+arg]; if (!t) break; const l = ls.get('oracion', []), ya = l.some(p => !p.resp && p.texto === t); if (ls.set('oracion', ya ? l.filter(p => p.resp || p.texto !== t) : [{ id: uid(), texto: t, cat: 'Misiones', fecha: cl().iso, resp: null }, ...l])) toast(ya ? 'Quitado de tus oraciones' : 'Sumado a tus oraciones'); render(); break; }
     case 'tema': cfg.tema = arg; saveCfg(); render(); break;
     case 'tam': cfg.tam = Math.max(14, Math.min(24, cfg.tam + +arg)); saveCfg(); render(); break;
-    case 'borrar-todo': if (confirm('Se borrarán tus notas, peticiones, versículos y lecturas de este teléfono, y no se puede deshacer. ¿Seguir?')) { try { Object.keys(localStorage).filter(k => k.startsWith('fil.') && k !== 'fil.ajustes').forEach(k => localStorage.removeItem(k)); toast('Datos borrados'); } catch { toast('Tu navegador no deja guardar ni borrar datos de esta app'); } render(); } break;
+    case 'borrar-todo': if (confirm('Se borrarán tus notas, peticiones, versículos y lecturas de este teléfono, y no se puede deshacer. ¿Seguir?')) { try { Object.keys(localStorage).filter(k => k.startsWith('fil.') && k !== 'fil.ajustes').forEach(k => localStorage.removeItem(k)); enMemoria.clear(); toast('Datos borrados'); } catch { toast('Tu navegador no deja guardar ni borrar datos de esta app'); } render(); } break;
     case 'compartir-app': compartir('Esta es la app de la Iglesia Bautista Filadelfia: ' + sitioApp()); break;
     case 'instalar-ahora': if (instalarEvt) { instalarEvt.prompt(); instalarEvt.userChoice.finally(() => { instalarEvt = null; render(); }); } break;
     case 'copiar-ofrenda': { const o = D.iglesia.ofrendas; navigator.clipboard.writeText(Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${OFR[k] || k}: ${v}`).join('\n')).then(() => toast('Copiado'), () => toast('No se pudo copiar')); break; }
     case 'compartir-lista': { const s = D.alabanza.domingo; compartir(`Lista del domingo ${s.fecha ? fechaLarga(s.fecha) : ''}\n` + s.canciones.map((c, i) => `${i + 1}. ${c}`).join('\n'), 'Lista del domingo'); break; }
   }
 });
+// Una petición a medio escribir también se conserva
+const vaciar = f => { ls.del('borrador.' + f.dataset.f); f.texto.defaultValue = ''; f.reset(); };
+const aMedias = k => ls.get('borrador.' + k, null)?.texto || '';
+document.addEventListener('input', e => { const f = e.target.closest?.('form[data-f=pet],form[data-f=muro]'); if (f && e.target.name === 'texto') { const k = 'borrador.' + f.dataset.f; if (e.target.value.trim()) ls.set(k, { texto: e.target.value }); else ls.del(k); } });
 document.addEventListener('submit', e => {
   const f = e.target.closest('form[data-f]'); if (!f) return; e.preventDefault();
   const d = Object.fromEntries(new FormData(f));
-  if (f.dataset.f === 'pet') { if (!d.texto.trim()) { toast('Escribe tu petición'); return; } const l = ls.get('oracion', []); l.unshift({ id: uid(), texto: d.texto.trim(), cat: d.cat, fecha: cl().iso, resp: null }); if (!ls.set('oracion', l)) return; f.reset(); toast('Agregada'); render(); }
-  if (f.dataset.f === 'nota') { if (!(d.titulo + d.texto + d.pasaje).trim()) { toast('La nota está vacía'); return; } const l = ls.get('notas', []); const i = l.findIndex(x => x.id === d.id); const n = { id: d.id, fecha: d.fecha, titulo: d.titulo, pasaje: d.pasaje, predicador: d.predicador, texto: d.texto, predica: d.predica }; if (i < 0) l.push(n); else l[i] = n; if (!ls.set('notas', l)) return; ls.del(f.dataset.clave); toast('Nota guardada'); location.hash = '#/espacio/notas'; }
+  if (f.dataset.f === 'pet') { if (!d.texto.trim()) { toast('Escribe tu petición'); return; } const l = ls.get('oracion', []); l.unshift({ id: uid(), texto: d.texto.trim(), cat: d.cat, fecha: cl().iso, resp: null }); if (!ls.set('oracion', l)) return; vaciar(f); toast('Agregada'); render(); }
+  if (f.dataset.f === 'nota') { if (!(d.titulo + d.texto + d.pasaje).trim()) { toast('La nota está vacía'); return; } const l = ls.get('notas', []); const i = l.findIndex(x => x.id === d.id); const n = { id: d.id, fecha: d.fecha, titulo: d.titulo, pasaje: d.pasaje, predicador: d.predicador, texto: d.texto, predica: d.predica }; if (i < 0) l.push(n); else l[i] = n; if (!ls.set('notas', l)) return; ls.del(f.dataset.clave); toast('Nota guardada'); if (camino.at(-1) === '#/espacio/notas') history.back(); else location.replace('#/espacio/notas'); }
   if (f.dataset.f === 'muro') {
     if (!d.texto.trim()) { toast('Escribe tu petición'); return; }
     const txt = `Petición de oración${d.anon ? ' (sin nombre)' : ''}:\n${d.texto.trim()}`, url = wa(txt);
-    if (url) { window.open(url, '_blank', 'noopener'); f.reset(); return; }
-    compartir(txt, 'Petición de oración').then(r => { if (r) f.reset(); if (r === 'copiado') toast('Copiada: pégala en el grupo de oración'); });   // si se cancela, el texto se conserva
+    if (url) { window.open(url, '_blank', 'noopener'); return; }
+    compartir(txt, 'Petición de oración').then(r => { if (r) vaciar(f); if (r === 'copiado') toast('Copiada: pégala en el grupo de oración'); });   // si se cancela, el texto se conserva
   }
 });
 
 // ---------- versículo como imagen ----------
 function hojaImagen(v) {
-  let estilo = 'crema', formato = 'historia', archivo = null, turno = 0;
+  let estilo = 'crema', letra = LETRAS[ls.get('letra', '')] ? ls.get('letra', '') : 'sencilla', formato = 'historia', archivo = null, turno = 0;
   const d = document.createElement('dialog'); d.className = 'hoja'; d.setAttribute('aria-label', 'Versículo como imagen');
   d.innerHTML = `<div class="hoja-cab"><h2>Comparte el versículo</h2><button class="redondo" data-x aria-label="Cerrar">${ic('x')}</button></div><canvas role="img" aria-label="${esc(v.ref)}"></canvas>
     <div class="row chips">${Object.entries(ESTILOS).map(([k, e]) => `<button class="btn small" data-e="${k}"><i style="background:${e.fondo}"></i>${e.nombre}</button>`).join('')}</div>
+    <div class="row chips" role="group" aria-label="Tipo de letra">${Object.entries(LETRAS).map(([k, l]) => `<button class="btn small" data-l="${k}" style="font-family:${l.css}">${l.nombre}</button>`).join('')}</div>
     <div class="row chips"><button class="btn small" data-m="historia">Historia</button><button class="btn small" data-m="publicacion">Publicación</button></div><button class="btn primary full" data-ok disabled>${ic('compartir')}Compartir imagen</button>`;
   const cv = d.querySelector('canvas'), ok = d.querySelector('[data-ok]');
   const pinta = async () => {
     const t = ++turno; ok.disabled = true;
-    d.querySelectorAll('[data-e]').forEach(b => b.setAttribute('aria-pressed', b.dataset.e === estilo)); d.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === formato));
-    try { const tmp = document.createElement('canvas'); await dibujar(tmp, v, estilo, formato); if (t !== turno) return; cv.width = tmp.width; cv.height = tmp.height; cv.getContext('2d').drawImage(tmp, 0, 0); const f = await aArchivo(tmp, `${llano(v.ref).replace(/[^a-z0-9]+/g, '-')}.jpg`); if (t !== turno) return; archivo = f; ok.disabled = false; }
+    d.querySelectorAll('[data-e]').forEach(b => b.setAttribute('aria-pressed', b.dataset.e === estilo)); d.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === letra)); d.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === formato));
+    try { const tmp = document.createElement('canvas'); await dibujar(tmp, v, estilo, formato, letra); if (t !== turno) return; cv.width = tmp.width; cv.height = tmp.height; cv.getContext('2d').drawImage(tmp, 0, 0); const f = await aArchivo(tmp, `${llano(v.ref).replace(/[^a-z0-9]+/g, '-')}.jpg`); if (t !== turno) return; archivo = f; ok.disabled = false; }
     catch { if (t === turno) toast('No se pudo crear la imagen. Prueba otro estilo'); }
   };
   d.addEventListener('click', async e => {
     if (e.target === d || e.target.closest('[data-x]')) { d.close(); return; }
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.e) { estilo = b.dataset.e; pinta(); } else if (b.dataset.m) { formato = b.dataset.m; pinta(); }
+    if (b.dataset.e) { estilo = b.dataset.e; pinta(); } else if (b.dataset.l) { letra = b.dataset.l; ls.set('letra', letra); pinta(); } else if (b.dataset.m) { formato = b.dataset.m; pinta(); }
     else if (b === ok && archivo) await entregar(archivo);
   });
   d.addEventListener('close', () => d.remove()); document.body.appendChild(d); d.showModal(); pinta();
@@ -715,6 +847,10 @@ async function entregar(f) {
 const PERSONAL = ['notas', 'oracion', 'versos', 'orando', 'plan', 'devocional'];
 function guardarCopia() {
   const datos = Object.fromEntries(PERSONAL.map(k => [k, ls.get(k, null)]).filter(([, v]) => v));
+  const medias = {};   // lo que está a medio escribir también va en la copia
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('fil.borrador.')) medias[k.slice(13)] = ls.get(k.slice(4), null); } catch { }
+  for (const [k, v] of enMemoria) if (k.startsWith('borrador.')) medias[k.slice(9)] = v;
+  if (Object.keys(medias).length) datos.borradores = medias;
   if (!Object.keys(datos).length) { toast('Todavía no hay nada que guardar'); return; }
   entregar(new File([JSON.stringify({ app: 'filadelfia', fecha: cl().iso, datos })], `filadelfia-mis-datos-${cl().iso}.json`, { type: 'application/json' }));
 }
@@ -732,9 +868,11 @@ async function recuperarCopia(f) {
   bien = juntar('versos', 'ref', x => txt(x.ref) && txt(x.texto) && { ref: txt(x.ref), texto: txt(x.texto) }) && bien;
   if (Array.isArray(d.orando)) bien = ls.set('orando', [...new Set([...ls.get('orando', []), ...d.orando.filter(x => typeof x === 'string')])]) && bien;
   const enteros = l => Array.isArray(l) ? l.filter(n => Number.isInteger(n) && n >= 0 && n < 400) : [];
-  if (d.devocional && typeof d.devocional === 'object') { const g = ls.get('devocional', {}); for (const [t, l] of Object.entries(d.devocional)) if (t !== '__proto__') g[t] = [...new Set([...(Object.hasOwn(g, t) ? g[t] : []), ...enteros(l)])]; bien = ls.set('devocional', g) && bien; }
+  if (d.devocional && typeof d.devocional === 'object') { const g = ls.get('devocional', {}); for (const [t, l] of Object.entries(d.devocional)) if (t !== '__proto__') g[t] = [...new Set([...(Object.hasOwn(g, t) ? g[t] : []), ...enteros(l), ...(Array.isArray(l) ? l.filter(x => typeof x === 'string' && x.length < 80) : [])])]; bien = ls.set('devocional', g) && bien; }
   const mio = ls.get('plan', null), plan = d.plan && PLANES.find(p => p.id === d.plan.id);
-  if (plan && (!mio || mio.id === plan.id || !mio.hechos?.length)) { const tope = capitulos(plan).length; bien = ls.set('plan', { id: plan.id, hechos: [...new Set([...(mio?.id === plan.id ? mio.hechos : []), ...enteros(d.plan.hechos).filter(n => n < tope)])] }) && bien; }
+  if (objeto(d.borradores)) for (const [k, v] of Object.entries(d.borradores)) if (/^[^<>"]{1,120}$/.test(k) && objeto(v) && !ls.get('borrador.' + k, null)) bien = ls.set('borrador.' + k, Object.fromEntries(['id', 'fecha', 'titulo', 'pasaje', 'predicador', 'texto', 'predica'].filter(c => typeof v[c] === 'string' && (c !== 'fecha' || esFecha(v[c])) && (c !== 'id' || /^[\w-]{1,40}$/.test(v[c]))).map(c => [c, txt(v[c])]))) && bien;
+  const otro = plan && mio && mio.id !== plan.id && mio.hechos?.length;
+  if (plan && (!otro || confirm(`La copia trae el plan «${plan.nombre}» con ${enteros(d.plan.hechos).length} capítulos leídos. ¿Lo usas en vez del que tienes ahora? Si no, se queda el de este teléfono.`))) { const tope = capitulos(plan).length; bien = ls.set('plan', { id: plan.id, hechos: [...new Set([...(mio?.id === plan.id ? mio.hechos : []), ...enteros(d.plan.hechos).filter(n => n < tope)])] }) && bien; }
   if (bien) toast('Copia recuperada');
 }
 document.addEventListener('change', e => { if (e.target.id === 'copia' && e.target.files[0]) { recuperarCopia(e.target.files[0]); e.target.value = ''; } });

@@ -12,13 +12,13 @@
   --dorado:#ECBF62; --rojo:#B93033; --naranja:#F5A553; --verde:#86CC5C;
   --bg:#F4EFE6; --card:#FFFDF9; --ink:#0A1B30; --ink2:#4b5566; --line:rgba(10,27,48,.13); --borde:#7C8593;
   --accent:#194F90; --accent-ink:#fff; --soft:#E6ECF5; --peligro:#B3262A;
-  --fs:16px;
+  --fs:16px; --tira:#194F90;
   --serif:"Instrument Serif",Georgia,serif; --sans:Montserrat,system-ui,-apple-system,sans-serif;
   --cond:"Bricolage C","Arial Narrow",sans-serif; --num:Bricolage,Montserrat,sans-serif;
 }
 [data-theme=dark]{
   --bg:#0A1B30; --card:#102844; --ink:#F4EFE6; --ink2:#a9bad1; --line:rgba(244,239,230,.15); --borde:#7488A3;
-  --accent:#9CBDE8; --accent-ink:#0A1B30; --soft:#1B3A5F; --peligro:#FF9D9A;
+  --accent:#9CBDE8; --accent-ink:#0A1B30; --soft:#1B3A5F; --peligro:#FF9D9A; --tira:#0A1B30;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]){
@@ -31,8 +31,7 @@
 html{font-size:var(--fs);-webkit-text-size-adjust:100%;scroll-padding-bottom:calc(var(--tabh,64px) + 16px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:500;line-height:1.45;padding-bottom:calc(var(--tabh,64px) + 28px);overflow-wrap:break-word}
 /* franja sólida bajo la hora del teléfono: en iPhone las letras de esa barra son blancas */
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--azul);z-index:40}
-[data-theme=dark] body::before{background:var(--noche)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--tira);z-index:40}
 h1,h2,h3,p,blockquote{margin:0}
 a{color:inherit}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -95,11 +94,11 @@ main{padding:16px 16px 0;display:flex;flex-direction:column;gap:14px;max-width:6
 
 /* Versículo */
 .verso{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 20px}
-.verso blockquote{font-family:var(--serif);font-size:1.55rem;line-height:1.2;white-space:pre-line}
+.verso blockquote{font-size:1.15rem;line-height:1.42;letter-spacing:-.01em;text-wrap:pretty;white-space:pre-line}
 .verso cite{display:block;font-style:normal;font-family:var(--num);font-size:1rem;margin-top:10px;color:var(--accent)}
 .verso.dia{background:none;border-width:1px 0;border-radius:0;border-color:var(--celeste);margin:12px 4px 0;padding:22px 0 20px}
 .verso.dia .lbl{font-family:var(--sans);font-weight:600;font-size:.88rem;color:var(--ink2);margin-bottom:12px}
-.verso.dia blockquote{font-style:italic;font-size:2.15rem;line-height:1.08;color:var(--accent)}
+.verso.dia blockquote{font-size:1.45rem;line-height:1.34;letter-spacing:-.02em;color:var(--accent)}
 .verso.dia cite{color:var(--ink);font-size:1.1rem}
 .verso.dia .btn{padding:9px 14px;gap:6px}
 .verso.dia .row{gap:6px}
@@ -142,14 +141,12 @@ label.btn{margin:0}
 
 /* Tu lugar */
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.tile{border-radius:20px;padding:18px 16px;min-height:170px;display:flex;flex-direction:column;text-decoration:none;color:#fff;background:var(--azul);transition:transform .12s;border:1px solid transparent}
+.tile{border-radius:20px;padding:16px;min-height:148px;display:flex;flex-direction:column;text-decoration:none;color:#fff;background:var(--azul);transition:transform .12s;border:1px solid transparent}
 .tile img{width:min(108px,100%);height:auto;align-self:flex-start;margin-bottom:auto}
-.tile b{font-family:var(--serif);font-style:italic;font-weight:400;font-size:2.1rem;line-height:1;margin-top:24px}
+.tile b{font-family:var(--serif);font-style:italic;font-weight:400;font-size:min(2.1rem,9.2vw);line-height:1;margin-top:24px}
 .tile small{font-size:.85rem;margin-top:6px}
-.tile.jov{background:var(--noche);border-color:var(--line)}
-.tile.jov b{color:var(--naranja)}
-.tile.mis{grid-column:1/-1;min-height:132px;background:var(--card);border-color:var(--line);color:var(--ink)}
-.tile.mis b{color:var(--accent)}
+.tile{background:var(--z,var(--azul));color:var(--zt,#fff)}
+.tile[data-org=misiones]{grid-column:1/-1;min-height:132px}
 
 /* Listas */
 .list{display:flex;flex-direction:column}
@@ -203,7 +200,7 @@ input[type=checkbox]{width:26px!important;height:26px;min-height:0;accent-color:
 .lectura{padding:8px 0;align-items:center}
 .lectura .body>span{display:block}
 .lectura .body>.y{display:inline;font-size:.86rem}
-.cita{display:inline-block;padding:5px 4px 3px 0;font-weight:700;color:var(--accent);text-decoration:none}
+.cita{display:inline-block;padding:11px 8px 9px 0;margin:-5px 0;font-weight:700;color:var(--accent);text-decoration:none}
 a.tag{text-decoration:none;padding:12px 16px}
 .verso cite a{font-family:var(--sans);font-weight:600;font-size:.88rem;color:var(--accent);margin-left:8px;padding:13px 4px;text-decoration:none;white-space:nowrap}
 
@@ -218,7 +215,7 @@ a.tag{text-decoration:none;padding:12px 16px}
 .video button span{position:relative;width:52px;height:52px;border-radius:50%;background:#fff;color:#0A1B30;display:grid;place-items:center;font-size:1.3rem}
 .video .ico{stroke:none}
 .mini{align-items:flex-start}
-.ver{display:block;padding:4px 0;font-weight:700;color:var(--ink);text-decoration:none}
+.ver{display:block;padding:9px 0;margin:-5px 0;font-weight:700;color:var(--ink);text-decoration:none}
 .mini .redondo .ico{stroke:none}
 .mas{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600;font-size:.88rem;text-decoration:none;padding:10px 12px 10px 0;margin-bottom:-10px}
 
@@ -248,12 +245,8 @@ a.tag{text-decoration:none;padding:12px 16px}
 [data-theme=dark] .hero{border-bottom:1px solid var(--line)}
 .hero .back{color:#fff;display:flex;margin:-6px 0 8px}
 .hero .logo{height:38px;display:block}
-.hero h1{font-size:clamp(3rem,15vw,4.4rem);margin-top:26px}
-.hero h1 em{color:var(--naranja);display:block;font-size:1.15em;line-height:.9}
-.hero .horas b{color:var(--naranja)}
-.hero.mis{background:var(--azul)}
-.hero.mis h1{font-size:min(15vw,4.4rem)}
-.hero.mis h1 em,.hero.mis .horas b{color:#fff}
+.hero h1{font-size:min(14vw,4.4rem);margin-top:26px}
+.hero h1 em{display:block;font-size:1.15em;line-height:.9}
 .devo h3{font-size:1.7rem}
 .devo .serif{font-size:1.55rem;line-height:1.1;margin:2px 0 12px}
 .devo .tag{margin-top:12px}
@@ -297,8 +290,8 @@ a.tag{text-decoration:none;padding:12px 16px}
 .slide.txt>.tit{margin-top:auto}
 .slide.txt>:last-child{margin-bottom:auto}
 .cambio ul{margin:0;padding-left:18px}
-.slide.txt.dorado{background:var(--dorado);color:#0A1B30}
-.slide.txt.naranja{background:var(--naranja);color:#0A1B30}
+.slide.txt.dorado{background:var(--dorado);color:#0B0D10}
+.slide.txt.naranja{background:var(--naranja);color:#0B0D10}
 .slide.txt.rojo{background:var(--rojo)}
 .slide.txt .lg{display:none}
 .slides:not(:has(.fgi)){aspect-ratio:4/3;max-height:44svh}
@@ -366,3 +359,58 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.track:focus-visible,
   #tabbar .ico{width:44px}
   #toast{bottom:24px}
 }
+
+/* Accesos directos de Inicio */
+.accesos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.accesos a{display:flex;flex-direction:column;align-items:center;gap:7px;padding:4px 0;text-decoration:none;font-size:.82rem;font-weight:600;text-align:center}
+.accesos .ic{width:56px;height:56px;background:var(--card);border:1px solid var(--line);font-size:1.1rem}
+.letra-grande .accesos{grid-template-columns:1fr 1fr;gap:12px}
+
+/* Alabanza y Misiones */
+.hero>p{margin-top:14px;font-size:1.05rem;color:#E3ECF8}
+.videos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.vid:has(iframe){grid-column:1/-1}
+.vid .video{border-radius:16px}
+.vid .video button{padding:6px;place-items:end}
+.vid .video button span{width:32px;height:32px;font-size:.85rem}
+.vid>b{display:block;font-weight:600;line-height:1.3;margin:9px 4px 0}
+.vid>small{display:block;color:var(--ink2);font-size:.86rem;margin:2px 4px 0}
+.letra-grande .videos{grid-template-columns:1fr}
+.pesca{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.pesca>div{flex:1;min-width:0}
+.pesca .ic{width:52px;height:52px;font-size:1.15rem}
+.pesca h3{font-family:var(--num);font-weight:400;font-size:1.3rem;line-height:1.2}
+.avz{text-decoration:none}
+.avz>.ico{width:18px;color:var(--ink2)}
+.pie a{color:var(--accent);font-weight:600;display:inline-block;padding:10px 4px;margin:-10px -4px}
+
+/* Buscador */
+.res{display:flex;flex-direction:column;gap:14px}
+.linkrow>div{flex:1}
+
+/* Organizaciones. --z es el fondo y --zt la letra encima; parten del color oficial del corazón de cada logo, un poco más apagado (pedido de Felipe).
+   Letra y logo blancos en todas: el naranjo y el verde son profundos para que el blanco se lea. El fondo de la página es el crema de siempre: teñido se veía pálido.
+   Con [data-zona] en <html>, toda la app toma ese color: fondo, botones, barra y franja de arriba. */
+[data-zona=jovenes],[data-org=jovenes]{--z:#B85C0E;--zt:#fff}
+[data-zona=ninez],[data-org=ninez]{--z:#438030;--zt:#fff}
+[data-zona=femenil],[data-org=femenil]{--z:#A2366F;--zt:#fff}
+[data-zona=misiones],[data-org=misiones]{--z:#A63F40;--zt:#fff}
+[data-zona=alabanza],[data-org=alabanza]{--z:#414E5C;--zt:#fff}
+[data-zona=jovenes]{--accent:#8A4A12;--soft:#F6DDBB;--tira:#8A4A12}
+[data-zona=ninez]{--accent:#356329;--soft:#D3E6C8;--tira:#356329}
+[data-zona=femenil]{--accent:#8E3866;--soft:#F1D5E2;--tira:#8E3866}
+[data-zona=misiones]{--accent:#9C3639;--soft:#F3D5D0;--tira:#9C3639}
+[data-zona=alabanza]{--accent:#414E5C;--soft:#D9DFE5;--tira:#414E5C}
+[data-theme=dark][data-zona]{--bg:#0A1B30;--soft:#1B3A5F;--tira:#0A1B30}
+[data-theme=dark][data-zona=jovenes]{--accent:#F0BC86}
+[data-theme=dark][data-zona=ninez]{--accent:#AFD6A0}
+[data-theme=dark][data-zona=femenil]{--accent:#E9B0CF}
+[data-theme=dark][data-zona=misiones]{--accent:#EEB0AE}
+[data-theme=dark][data-zona=alabanza]{--accent:#BAC5D0}
+[data-zona] .hero{background:var(--z);color:var(--zt)}
+[data-zona] .hero .back,[data-zona] .hero>p,[data-zona] .hero .horas span{color:inherit}
+[data-zona] .hero .horas,[data-zona] .hero .horas>div+div{border-color:color-mix(in srgb,var(--zt) 45%,transparent)}
+[data-zona] .hero .btn.linea{color:inherit;border-color:currentColor}
+[data-zona] .hero :focus-visible{outline-color:currentColor}
+.lectura .body>b+.cita{padding:10px 14px 10px 0;margin:-4px 0 -6px;font-size:.88rem}
+.card>.muted+.list{margin-top:8px}

@@ -50,14 +50,6 @@
     }
   ],
   "alabanza": {
-    "ensayos": [
-      {
-        "nombre": "Ensayo semanal",
-        "dia": 3,
-        "hora": "20:30",
-        "fin": "22:00"
-      }
-    ],
     "domingo": {
       "fecha": "2026-12-13",
       "canciones": [
