@@ -273,11 +273,22 @@ function domingo(conFoto) {
   const botones = `<div class="row"><a class="btn claro" href="${mapa()}" target="_blank" rel="noopener">${ic('mapa')}Cómo llegar</a><a class="btn linea" href="#/visita">Es mi primera vez</a></div>`;
   return `<section class="portada${conFoto ? ' foto' : ' corta'}" aria-label="Próximo domingo"><div class="dentro"><p class="sobre">${DIAS[x.wd]} ${x.d} de ${MESES[x.m - 1]}</p><h2><em>${esHoy ? 'Hoy' : 'Este domingo'}</em> ${sin ? 'no hay reunión' : 'nos vemos'}</h2>${horas}${botones}</div></section>`;
 }
+// Miniatura en la mejor calidad que tenga el video (1280 px). Si YouTube no la tiene responde una imagen gris de 120 px: se baja a la siguiente.
+const CALIDADES = ['maxresdefault', 'sddefault', 'hqdefault'];
+const urlMini = (id, k) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/${CALIDADES[k]}.jpg`;
+const miniatura = (id, extra = '') => `<img src="${urlMini(id, 0)}" data-yt="${esc(id)}" data-k="0" alt="" ${extra}referrerpolicy="no-referrer">`;
+function bajarCalidad(e) {
+  const i = e.target;
+  if (!i.dataset?.yt || (e.type === 'load' && i.naturalWidth > 120)) return;
+  const k = +i.dataset.k + 1;
+  if (k < CALIDADES.length) { i.dataset.k = k; i.src = urlMini(i.dataset.yt, k); }
+}
+for (const t of ['load', 'error']) document.addEventListener(t, bajarCalidad, true);
 function tarjetaPredica(p, grande) {
   const x = parseISO(p.fecha), sub = `${p.titulo.includes(`${x.d} de ${MESES[x.m - 1]}`) ? DIAS[x.wd] : fechaLarga(p.fecha)}${p.predicador ? ' · ' + p.predicador : ''}${p.pasaje ? ' · ' + p.pasaje : ''}`;
-  const mini = `https://i.ytimg.com/vi/${encodeURIComponent(p.youtube)}/hqdefault.jpg`, tiene = ls.get('notas', []).some(n => n.predica === p.id);
+  const tiene = ls.get('notas', []).some(n => n.predica === p.id);
   const notas = `<a class="btn small" href="#/espacio/nota/de-${esc(p.id)}">${tiene ? 'Mis notas' : 'Tomar notas'}</a>`;
-  if (grande) return `<div class="card predica"><div class="video"><button data-a="video:${esc(p.youtube)}" aria-label="Ver ${esc(p.titulo)}"><img src="${mini}" alt="" referrerpolicy="no-referrer"><span>${ic('play')}</span></button></div><h3 aria-level="2">${esc(p.titulo)}</h3><p class="muted">${esc(sub)}</p><div class="row">${notas}<a class="btn small" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener">Abrir en YouTube</a></div></div>`;
+  if (grande) return `<div class="card predica"><div class="video"><button data-a="video:${esc(p.youtube)}" aria-label="Ver ${esc(p.titulo)}">${miniatura(p.youtube)}<span>${ic('play')}</span></button></div><h3 aria-level="2">${esc(p.titulo)}</h3><p class="muted">${esc(sub)}</p><div class="row">${notas}<a class="btn small" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener">Abrir en YouTube</a></div></div>`;
   const quien = [p.predicador, p.pasaje].filter(Boolean).join(' · ');
   return `<div class="item mini evento"><div class="when"><b>${x.d}</b><small>${MESES[x.m - 1].slice(0, 3)}</small></div><div class="body"><a class="ver" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener">${esc(p.titulo)}</a>${quien ? `<span>${esc(quien)}</span>` : ''}<a class="mas" href="#/espacio/nota/de-${esc(p.id)}">${tiene ? 'Mis notas' : 'Tomar notas'}</a></div><a class="redondo" href="https://youtu.be/${esc(p.youtube)}" target="_blank" rel="noopener" aria-label="Ver ${esc(p.titulo)} en YouTube">${ic('play')}</a></div>`;
 }
@@ -571,7 +582,7 @@ function vAlabanza() {
 }
 
 // Videos que se ven aquí mismo; al tocar uno se agranda
-const videos = (t, vs) => vs.length ? titulo(t) + `<div class="videos">${vs.map(v => `<div class="vid"><div class="video"><button data-a="video:${esc(v.youtube)}" aria-label="Ver ${esc(v.titulo)}"><img src="https://i.ytimg.com/vi/${esc(v.youtube)}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${ic('play')}</span></button></div><b>${esc(v.titulo)}</b>${v.detalle ? `<small>${esc(v.detalle)}</small>` : ''}</div>`).join('')}</div>` : '';
+const videos = (t, vs) => vs.length ? titulo(t) + `<div class="videos">${vs.map(v => `<div class="vid"><div class="video"><button data-a="video:${esc(v.youtube)}" aria-label="Ver ${esc(v.titulo)}">${miniatura(v.youtube, 'loading="lazy" ')}<span>${ic('play')}</span></button></div><b>${esc(v.titulo)}</b>${v.detalle ? `<small>${esc(v.detalle)}</small>` : ''}</div>`).join('')}</div>` : '';
 
 // --- Misiones ---
 const APP_PESCA = 'https://iglesia-filadelfia.github.io/pesca/';
