@@ -215,6 +215,7 @@ function rango(e) {
   const f = e.fecha.replace(/-/g, '');
   if (!e.hora) { const x = parseISO(e.fecha); const sig = new Date(Date.UTC(x.y, x.m - 1, x.d + 1)); return { todo: true, ini: f, fin: `${sig.getUTCFullYear()}${pad2(sig.getUTCMonth() + 1)}${pad2(sig.getUTCDate())}` }; }
   const [h, m] = e.hora.split(':').map(Number), dia = h + 2 > 23 ? sumar(e.fecha, 1).replace(/-/g, '') : f;
+  if (e.diario) { const t = Math.min(h * 60 + m + 15, 1439); return { todo: false, ini: `${f}T${pad2(h)}${pad2(m)}00`, fin: `${f}T${pad2(Math.floor(t / 60))}${pad2(t % 60)}00` }; }
   return { todo: false, ini: `${f}T${pad2(h)}${pad2(m)}00`, fin: `${dia}T${pad2((h + 2) % 24)}${pad2(m)}00` };
 }
 const cab = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Filadelfia//ES', 'BEGIN:VEVENT'];
@@ -225,8 +226,8 @@ const sello = () => `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').sli
 function ics(e) {
   const r = rango(e);
   return [...cab, `UID:${e.id}@filadelfia`, sello(),
-    r.todo ? `DTSTART;VALUE=DATE:${r.ini}` : `DTSTART:${r.ini}`, r.todo ? `DTEND;VALUE=DATE:${r.fin}` : `DTEND:${r.fin}`, ...(e.semanal ? ['RRULE:FREQ=WEEKLY'] : []), ...(e.menos?.length ? ['EXDATE:' + e.menos.join(',')] : []),
-    `SUMMARY:${tIcs(e.titulo)}`, `LOCATION:${tIcs(e.lugar || D.iglesia.direccion)}`, `DESCRIPTION:${tIcs(e.detalle)}`, 'END:VEVENT', 'END:VCALENDAR'].map(plegar).join('\r\n');
+    r.todo ? `DTSTART;VALUE=DATE:${r.ini}` : `DTSTART:${r.ini}`, r.todo ? `DTEND;VALUE=DATE:${r.fin}` : `DTEND:${r.fin}`, ...(e.semanal ? ['RRULE:FREQ=WEEKLY'] : []), ...(e.diario ? ['RRULE:FREQ=DAILY'] : []), ...(e.menos?.length ? ['EXDATE:' + e.menos.join(',')] : []),
+    `SUMMARY:${tIcs(e.titulo)}`, `LOCATION:${tIcs(e.diario ? '' : e.lugar || D.iglesia.direccion)}`, `DESCRIPTION:${tIcs(e.detalle)}`, ...(e.diario ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${tIcs(e.titulo)}`, 'TRIGGER:PT0M', 'END:VALARM'] : []), 'END:VEVENT', 'END:VCALENDAR'].map(plegar).join('\r\n');
 }
 function descargarICS(e) {
   const url = URL.createObjectURL(new Blob([ics(e)], { type: 'text/calendar' })); const a = document.createElement('a');
@@ -255,7 +256,15 @@ function semana() {
   const cosas = iso => [...reunionesEn(iso), ...(D.eventos || []).filter(e => e.fecha === iso)];
   const rs = reunionesEn(diaSel), ev = (D.eventos || []).filter(e => e.fecha === diaSel);
   return `${titulo('Esta semana', '#/horarios', 'Ver horarios')}<div class="card semana"><div class="dias" role="group" aria-label="Elegir día">${dias.map(d => { const x = parseISO(d); return `<button data-a="dia:${d}" aria-pressed="${d === diaSel}" aria-label="${d === hoy ? 'Hoy' : DIAS_CORTO[x.wd]} ${x.d}, ${fechaLarga(d)}"><small>${d === hoy ? 'Hoy' : DIAS_CORTO[x.wd]}</small> <b>${x.d}</b><i class="${cosas(d).length ? 'si' : ''}"></i></button>`; }).join('')}</div>
-    <div class="list">${rs.map(r => filaReunion(diaSel === hoy ? { ...r, marca: momento(r) } : r)).join('')}${ev.map(filaEvento).join('')}${!rs.length && !ev.length ? `<p class="libre">Sin reuniones este ${DIAS[parseISO(diaSel).wd].toLowerCase()}.</p>` : ''}</div></div>`;
+    <div class="list">${rs.map(r => filaReunion(diaSel === hoy ? { ...r, marca: momento(r) } : r)).join('')}${ev.map(filaEvento).join('')}${!rs.length && !ev.length ? `<p class="libre">Sin reuniones este ${DIAS[parseISO(diaSel).wd].toLowerCase()}.${proxima(diaSel)}</p>` : ''}</div></div>`;
+}
+// Desde un día vacío: la siguiente reunión que sí se hace
+function proxima(desde) {
+  for (let iso = sumar(desde, 1); iso <= sumar(cl().iso, 6); iso = sumar(iso, 1)) {
+    const r = reunionesEn(iso).find(x => !x.suspendida);
+    if (r) return ` <button class="enlace" data-a="dia:${iso}">La próxima: ${DIAS[parseISO(iso).wd].toLowerCase()} ${parseISO(iso).d}, ${esc(r.nombre)} a las ${r.hora}</button>`;
+  }
+  return '';
 }
 function domingo(conFoto) {
   const f = proximoDomingo(), esHoy = f === cl().iso, x = parseISO(f), vivas = reunionesEn(f).filter(r => !r.suspendida), tarde = vivas.filter(r => mins(r.hora) >= 600), rs = (tarde.length ? tarde : vivas).slice(0, 2);
@@ -463,8 +472,9 @@ function vLectura(arg) {
   const actual = m.sig < 0 ? '' : m.caps[m.sig].ref.replace(/ \d+$/, '');
   const caps = cs => `<div class="caps">${cs.map(c => `<button data-a="cap:${c.i}" aria-pressed="${m.hechos.has(c.i)}" aria-label="${esc(c.ref)}">${c.ref.match(/\d+$/)[0]}</button>`).join('')}</div>`;
   const abierto = l => librosTocados.get(l) ?? l === actual;
-  return `<div class="card">${m.sig < 0 ? `<p class="grande">¡Terminaste!</p><p class="muted">Leíste ${esc(m.plan.nombre)} completo.</p>` : lecturaSig(m)}</div>${titulo(m.plan.nombre, '#/espacio/lectura/planes', 'Cambiar plan')}${libros.size === 1 ? caps([...libros.values()][0]) : `<div class="card libros">${[...libros].map(([l, cs]) => { const k = cs.filter(c => m.hechos.has(c.i)).length; return `<details data-libro="${esc(l)}" ${abierto(l) ? 'open' : ''}><summary><b>${esc(l)}</b><span>${k === cs.length ? ic('check') + '<i class="sr">Leído</i>' : `${k} de ${cs.length}`}</span></summary>${caps(cs)}</details>`; }).join('')}</div>`}`;
+  return `<div class="card">${m.sig < 0 ? `<p class="grande">¡Terminaste!</p><p class="muted">Leíste ${esc(m.plan.nombre)} completo.</p>` : lecturaSig(m) + recordatorio()}</div>${titulo(m.plan.nombre, '#/espacio/lectura/planes', 'Cambiar plan')}${libros.size === 1 ? caps([...libros.values()][0]) : `<div class="card libros">${[...libros].map(([l, cs]) => { const k = cs.filter(c => m.hechos.has(c.i)).length; return `<details data-libro="${esc(l)}" ${abierto(l) ? 'open' : ''}><summary><b>${esc(l)}</b><span>${k === cs.length ? ic('check') + '<i class="sr">Leído</i>' : `${k} de ${cs.length}`}</span></summary>${caps(cs)}</details>`; }).join('')}</div>`}`;
 }
+const recordatorio = () => `<details class="avisarme"><summary>Recordarme todos los días</summary><p class="muted">Tu calendario te avisa a la hora que elijas.</p><label for="hl">Hora</label><input id="hl" type="time" value="${esc(ls.get('hora-lectura', '') || '08:00')}"><div class="row"><button class="btn" data-a="recordar-lectura">${ic('calendario')}Agregar al calendario</button></div></details>`;
 function petItem(p) {
   return `<div class="item petition ${p.resp ? 'done' : ''}"><button class="chk ${p.resp ? 'on' : ''}" data-a="pet-toggle:${p.id}" aria-label="Marcar como respondida" aria-pressed="${p.resp ? 'true' : 'false'}">${p.resp ? ic('check') : ''}</button>
     <div class="body"><b class="t">${esc(p.texto)}</b><span>${esc(p.cat)} · ${p.resp ? 'Respondida ' + fechaLarga(p.resp) : fechaLarga(p.fecha)}</span></div><button class="btn small danger" data-a="pet-del:${p.id}" aria-label="Borrar petición">${ic('x')}</button></div>`;
@@ -767,6 +777,7 @@ document.addEventListener('click', e => {
     case 'copiar-direccion': navigator.clipboard.writeText(D.iglesia.direccion).then(() => toast('Dirección copiada'), () => toast(D.iglesia.direccion)); break;
     case 'semanal': { const r = D.reuniones.find(x => x.id === arg), hoy = cl(); if (r) descargarICS({ id: 'semanal-' + r.id, titulo: `${r.nombre} · Filadelfia`, fecha: sumar(hoy.iso, (r.dia - hoy.wd + 7) % 7), hora: r.hora, lugar: r.online || D.iglesia.direccion, semanal: true, detalle: D.cambios.filter(c => !c.suspendida && c.hora && c.hora !== r.hora && (c.reunion === r.id || c.reunion === '*') && parseISO(c.fecha).wd === r.dia).map(c => `El ${fechaLarga(c.fecha).toLowerCase()} es a las ${c.hora}.`).join(' '), menos: D.cambios.filter(c => c.suspendida && (c.reunion === r.id || c.reunion === '*') && parseISO(c.fecha).wd === r.dia).map(c => `${c.fecha.replace(/-/g, '')}T${r.hora.replace(':', '')}00`) }); break; }
     case 'plan': { const g = ls.get('plan', null), fin = g?.id === arg && g.hechos?.length >= capitulos(PLANES.find(p => p.id === arg)).length; if (g?.id !== arg || (fin && confirm('Ya terminaste este plan. ¿Empezarlo de nuevo?'))) { if (!fin && g?.hechos?.length && !confirm('Se empezará un plan nuevo y el avance del actual se borrará. ¿Seguir?')) break; if (!ls.set('plan', { id: arg, hechos: [] })) break; } if (location.hash === '#/espacio/lectura') render(true); else location.hash = '#/espacio/lectura'; break; }
+    case 'recordar-lectura': { const h = horaOk($('#hl').value); if (!h) { toast('Elige una hora'); break; } ls.set('hora-lectura', h); descargarICS({ id: 'lectura-diaria', titulo: 'Leer la Biblia', fecha: cl().iso, hora: h, lugar: '', diario: true, detalle: `Sigue tu plan en la app de Filadelfia: ${sitioApp()}#/espacio/lectura` }); break; }
     case 'leido': case 'cap': { const g = ls.get('plan', null); if (!g) break; const s = new Set(g.hechos), i = +arg; if (a === 'cap' && s.has(i)) s.delete(i); else s.add(i); g.hechos = [...s]; const libro = el.closest('details')?.dataset.libro; if (libro) librosTocados.set(libro, true); if (ls.set('plan', g) && a === 'leido') toast('Leído'); render(); if (a === 'leido') $('[data-a^="leido:"]')?.focus({ preventScroll: true }); break; }
     case 'lect': { const [k, i] = arg.split(':'), { titulo: t, lista } = D.organizaciones[k].lecturas, ref = lista[+i]?.ref, g = ls.get('devocional', {}), s = new Set(g[t] || []); if (!ref) break; s.has(ref) ? s.delete(ref) : s.add(ref); ls.set('devocional', { ...g, [t]: [...s] }); render(); break; }
     case 'devo': { const t = D.jovenes.devocional.titulo, g = ls.get('devocional', {}), s = new Set(g[t] || []); s.has(+arg) ? s.delete(+arg) : s.add(+arg); ls.set('devocional', { ...g, [t]: [...s] }); render(); break; }
@@ -891,6 +902,7 @@ async function entregar(f) {
 }
 
 // ---------- copia de los datos personales ----------
+const MAX_CAPS = Math.max(...PLANES.map(p => capitulos(p).length));
 const PERSONAL = ['notas', 'oracion', 'versos', 'orando', 'plan', 'devocional'];
 function guardarCopia() {
   const datos = Object.fromEntries(PERSONAL.map(k => [k, ls.get(k, null)]).filter(([, v]) => v));
@@ -914,7 +926,7 @@ async function recuperarCopia(f) {
   bien = juntar('oracion', 'id', x => base(x) && { id: x.id, fecha: x.fecha, texto: txt(x.texto), cat: txt(x.cat), resp: esFecha(x.resp) ? x.resp : null }) && bien;
   bien = juntar('versos', 'ref', x => txt(x.ref) && txt(x.texto) && { ref: txt(x.ref), texto: txt(x.texto) }) && bien;
   if (Array.isArray(d.orando)) bien = ls.set('orando', [...new Set([...ls.get('orando', []), ...d.orando.filter(x => typeof x === 'string')])]) && bien;
-  const enteros = l => Array.isArray(l) ? l.filter(n => Number.isInteger(n) && n >= 0 && n < 400) : [];
+  const enteros = l => Array.isArray(l) ? l.filter(n => Number.isInteger(n) && n >= 0 && n < MAX_CAPS) : [];
   if (d.devocional && typeof d.devocional === 'object') { const g = ls.get('devocional', {}); for (const [t, l] of Object.entries(d.devocional)) if (t !== '__proto__') g[t] = [...new Set([...(Object.hasOwn(g, t) ? g[t] : []), ...enteros(l), ...(Array.isArray(l) ? l.filter(x => typeof x === 'string' && x.length < 80) : [])])]; bien = ls.set('devocional', g) && bien; }
   const mio = ls.get('plan', null), plan = d.plan && PLANES.find(p => p.id === d.plan.id);
   if (objeto(d.borradores)) for (const [k, v] of Object.entries(d.borradores)) if (/^[^<>"]{1,120}$/.test(k) && objeto(v) && !ls.get('borrador.' + k, null)) bien = ls.set('borrador.' + k, Object.fromEntries(['id', 'fecha', 'titulo', 'pasaje', 'predicador', 'texto', 'predica'].filter(c => typeof v[c] === 'string' && (c !== 'fecha' || esFecha(v[c])) && (c !== 'id' || /^[\w-]{1,40}$/.test(v[c]))).map(c => [c, txt(v[c])]))) && bien;

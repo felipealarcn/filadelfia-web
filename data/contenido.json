@@ -95,6 +95,14 @@
   "cumpleanos": [],
   "predicas": [
     {
+      "id": "culto-2026-12-27",
+      "fecha": "2026-12-27",
+      "titulo": "Culto 27 de diciembre",
+      "predicador": "Pr. Raúl",
+      "pasaje": "",
+      "youtube": "vK5CbJv-C0E"
+    },
+    {
       "id": "culto-2026-12-20",
       "fecha": "2026-12-20",
       "titulo": "Culto de Navidad",

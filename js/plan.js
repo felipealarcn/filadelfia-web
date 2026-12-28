@@ -1,4 +1,7 @@
 // Planes de lectura: un capítulo a la vez, sin rachas ni fechas que cumplir. El avance queda en el teléfono.
+// Antiguo Testamento: nombre, código de YouVersion y capítulos
+const AT = 'Génesis GEN 50,Éxodo EXO 40,Levítico LEV 27,Números NUM 36,Deuteronomio DEU 34,Josué JOS 24,Jueces JDG 21,Rut RUT 4,1 Samuel 1SA 31,2 Samuel 2SA 24,1 Reyes 1KI 22,2 Reyes 2KI 25,1 Crónicas 1CH 29,2 Crónicas 2CH 36,Esdras EZR 10,Nehemías NEH 13,Ester EST 10,Job JOB 42,Salmos PSA 150,Proverbios PRO 31,Eclesiastés ECC 12,Cantares SNG 8,Isaías ISA 66,Jeremías JER 52,Lamentaciones LAM 5,Ezequiel EZK 48,Daniel DAN 12,Oseas HOS 14,Joel JOL 3,Amós AMO 9,Abdías OBA 1,Jonás JON 4,Miqueas MIC 7,Nahúm NAM 3,Habacuc HAB 3,Sofonías ZEP 3,Hageo HAG 2,Zacarías ZEC 14,Malaquías MAL 4'
+  .split(',').map(x => { const [, n, cod, total] = /^(.+) (\S+) (\d+)$/.exec(x); return [n, cod, +total]; });
 const L = {
   sal: ['Salmos', 'PSA', 150], pro: ['Proverbios', 'PRO', 31],
   mt: ['Mateo', 'MAT', 28], mr: ['Marcos', 'MRK', 16], lc: ['Lucas', 'LUK', 24], jn: ['Juan', 'JHN', 21]
@@ -13,16 +16,16 @@ export const PLANES = [
   { id: 'proverbios', nombre: 'Proverbios', detalle: 'Un capítulo por día · 31 capítulos', libros: [L.pro] },
   { id: 'evangelios', nombre: 'Los cuatro evangelios', detalle: 'De Mateo a Juan · 89 capítulos', libros: [L.mt, L.mr, L.lc, L.jn] },
   { id: 'salmos', nombre: 'Salmos', detalle: 'Para orar con la Biblia · 150 capítulos', libros: [L.sal] },
-  { id: 'nt', nombre: 'Nuevo Testamento', detalle: 'De Mateo a Apocalipsis · 260 capítulos', libros: NT }
+  { id: 'nt', nombre: 'Nuevo Testamento', detalle: 'De Mateo a Apocalipsis · 260 capítulos', libros: NT },
+  { id: 'biblia', nombre: 'Toda la Biblia', detalle: 'Unos tres capítulos al día para leerla en un año · 1.189', libros: [...AT, ...NT] }
 ];
 export function capitulos(plan) {
   return plan.libros.flatMap(([n, cod, total]) => Array.from({ length: total }, (_, i) => ({ ref: `${n === 'Salmos' ? 'Salmo' : n} ${i + 1}`, url: `https://www.bible.com/es/bible/149/${cod}.${i + 1}.RVR1960` })));
 }
 
 // Enlaza una cita («Lucas 14:28-30», «Esdras 4:24 y Zacarías 4:9-10») con la Biblia de YouVersion en RVR1960.
-const LIBROS = 'Génesis GEN,Éxodo EXO,Levítico LEV,Números NUM,Deuteronomio DEU,Josué JOS,Jueces JDG,Rut RUT,1 Samuel 1SA,2 Samuel 2SA,1 Reyes 1KI,2 Reyes 2KI,1 Crónicas 1CH,2 Crónicas 2CH,Esdras EZR,Nehemías NEH,Ester EST,Job JOB,Salmo PSA,Salmos PSA,Proverbios PRO,Eclesiastés ECC,Cantares SNG,Isaías ISA,Jeremías JER,Lamentaciones LAM,Ezequiel EZK,Daniel DAN,Oseas HOS,Joel JOL,Amós AMO,Abdías OBA,Jonás JON,Miqueas MIC,Nahúm NAM,Habacuc HAB,Sofonías ZEP,Hageo HAG,Zacarías ZEC,Malaquías MAL'.split(',').map(x => [x.slice(0, -4), x.slice(-3)]);
 const llano = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-const CODIGO = new Map([...LIBROS, ...NT].map(([n, c]) => [llano(n), c]));
+const CODIGO = new Map([['Salmo', 'PSA'], ...AT, ...NT].map(([n, c]) => [llano(n), c]));
 export function citas(texto) {
   return String(texto || '').split(/\s+y\s+|;\s*/).map(t => {
     const m = t.trim().replace(/[–—]/g, '-').match(/^(.+?)\s+(\d+)(?::(\d+(?:-\d+)?))?$/), cod = m && CODIGO.get(llano(m[1]));

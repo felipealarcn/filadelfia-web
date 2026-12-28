@@ -24,6 +24,9 @@ Todo está en `data/contenido.json`. Se edita, se sube a GitHub y la app se actu
 
 `?demo` en la dirección carga datos de ejemplo (`data/demo.json`) para ver cómo queda.
 
+## Prédicas nuevas
+`python3 tools/predicas.py` muestra los cultos del canal que faltan y `python3 tools/predicas.py --poner` los agrega. Después hay que publicar. Predicador y pasaje se escriben a mano.
+
 ## Qué NO hace (sin servidor)
 - Notas, peticiones, lecturas y versículos guardados quedan solo en el teléfono de cada persona. En Más > Ajustes se puede guardar y recuperar una copia.
 - El muro de oración es moderado: las peticiones llegan por WhatsApp o compartir; el equipo las publica en `muro`.
