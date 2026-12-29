@@ -237,7 +237,7 @@ const mapsApple = () => `https://maps.apple.com/?q=${encodeURIComponent('Iglesia
 const mapsGoogle = () => `https://www.google.com/maps/search/?api=1&query=${D.iglesia.lat},${D.iglesia.lon}`;
 const mapa = () => esIOS() ? mapsApple() : mapsGoogle();
 const waze = () => `https://waze.com/ul?ll=${D.iglesia.lat},${D.iglesia.lon}&navigate=yes`;
-const wa = txt => D.iglesia.whatsapp ? `https://wa.me/${D.iglesia.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(txt)}` : '';
+const wa = txt => D.iglesia.whatsapp ? `https://wa.me/${String(D.iglesia.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(txt)}` : '';
 
 // ---------- pantallas ----------
 // De las reuniones de hoy: cuál está en curso y cuáles ya terminaron
@@ -585,11 +585,6 @@ function vAlabanza() {
 const videos = (t, vs) => vs.length ? titulo(t) + `<div class="videos">${vs.map(v => `<div class="vid"><div class="video"><button data-a="video:${esc(v.youtube)}" aria-label="Ver ${esc(v.titulo)}">${miniatura(v.youtube, 'loading="lazy" ')}<span>${ic('play')}</span></button></div><b>${esc(v.titulo)}</b>${v.detalle ? `<small>${esc(v.detalle)}</small>` : ''}</div>`).join('')}</div>` : '';
 
 // --- Misiones ---
-const APP_PESCA = 'https://iglesia-filadelfia.github.io/pesca/';
-// Pesca es una app aparte: el enlace sale de esta. En iPhone, desde la app instalada, un enlace
-// normal se abriría en una ventana dentro de esta, con otra memoria; así se abre en Safari (iOS 17+).
-const iosMayor = () => +(navigator.userAgent.match(/OS (\d+)_/)?.[1] || 0);
-const irAPesca = () => esIOS() && standalone() && iosMayor() >= 17 ? `href="${APP_PESCA.replace('https:', 'x-safari-https:')}"` : `href="${APP_PESCA}" target="_blank" rel="noopener"`;
 const enOracion = t => ls.get('oracion', []).some(p => !p.resp && p.texto === t);
 // La Avanzada se anuncia mientras no termine su año
 const avanzadaVigente = () => !!D.misiones.destino && !(+D.misiones.anio < cl().y);
@@ -604,7 +599,6 @@ function vMisiones() {
     <div class="horas">${m.destino ? `<div><b>${esc(m.destino)}</b><span>Nuestro destino</span></div>` : ''}${m.anio || m.fechas ? `<div><b>${esc(m.anio || 'Fecha')}</b><span>${esc(m.fechas || 'Fecha por confirmar')}</span></div>` : ''}</div><div class="row"><a class="btn claro" href="${esc(contacto('Hola, quiero saber cómo participar en la Avanzada Misionera'))}" target="_blank" rel="noopener">${ic('sobre')}Quiero participar</a><button class="btn linea" data-a="invitar:misiones">${ic('compartir')}Compartir</button></div></section>${demoBadge()}<main>`;
   if (m.resumen) h += `<p class="intro">${esc(m.resumen)}</p>`;
   if (ev.length || vienen.length || avanzadaVigente()) h += titulo('Lo que viene') + `<div class="card list">${ev.map(filaEvento).join('')}${vienen.map(paso).join('')}${avanzadaVigente() ? filaAvanzada() : ''}</div>`;
-  h += titulo('Salir a visitar') + `<div class="card pesca"><span class="ic">${ic('pez')}</span><div><h3>Pesca</h3><p class="muted">Anota a las personas que quieren una visita o conocer la iglesia. Es una aplicación aparte: si ya la tienes instalada, ábrela desde su ícono.</p></div><a class="btn primary full" ${irAPesca()}>Ir a la página de Pesca</a></div>`;
   if (m.oracion.length) h += titulo('Ora por las misiones') + `<div class="card list">${m.oracion.map((t, i) => { const si = enOracion(t); return `<div class="item lectura"><button class="chk${si ? ' on' : ''}" data-a="orar-mision:${i}" aria-pressed="${si}" aria-label="Sumar a mis oraciones: ${esc(t)}">${si ? ic('check') : ''}</button><div class="body"><b>${esc(t)}</b></div></div>`; }).join('')}</div><p class="muted pie">Marca un motivo y quedará en <a href="#/espacio">Mi espacio</a>, en tus oraciones.</p>`;
   h += videos('Donde ya hemos ido', m.videos);
   if (hechos.length) h += titulo('Así nos hemos preparado') + `<div class="card list">${hechos.map(paso).join('')}</div>`;
@@ -648,7 +642,7 @@ function vMas(sub) {
       <div class="card"><h3 aria-level="2">${ios ? 'En Android' : 'En iPhone'}</h3><p class="muted">${ios ? 'Chrome → tres puntos → Instalar app.' : 'Safari → Compartir → Agregar a pantalla de inicio.'}</p></div></main>` };
   }
   let h = head('Más', '', D.iglesia.nombre) + `<main>
-    <div class="card links">${link('lupa', 'Buscar', 'Encuentra cualquier cosa en la app', '#/buscar')}${link('pez', 'Misiones', 'Lo que viene, la Avanzada y Pesca', '#/misiones')}${link('musica', 'Alabanza', 'Letras y videos de las canciones', '#/alabanza')}${link('chispa', 'Jóvenes', 'Devocional y actividades', '#/jovenes')}${link('personas', 'Unión Femenil', 'Reuniones y lecturas', '#/femenil')}${link('espacio', 'Niñez y Adolescencia', 'Historias para leer en familia', '#/ninez')}${link('orar', 'Muro de oración', 'Pide oración y ora por otros', '#/muro')}</div>
+    <div class="card links">${link('lupa', 'Buscar', 'Encuentra cualquier cosa en la app', '#/buscar')}${link('pez', 'Misiones', 'Lo que viene y la Avanzada Misionera', '#/misiones')}${link('musica', 'Alabanza', 'Letras y videos de las canciones', '#/alabanza')}${link('chispa', 'Jóvenes', 'Devocional y actividades', '#/jovenes')}${link('personas', 'Unión Femenil', 'Reuniones y lecturas', '#/femenil')}${link('espacio', 'Niñez y Adolescencia', 'Historias para leer en familia', '#/ninez')}${link('orar', 'Muro de oración', 'Pide oración y ora por otros', '#/muro')}</div>
     ${titulo('Nuestra iglesia')}<div class="card links">${link('mano', '¿Primera vez?', 'Lo que necesitas para visitarnos', '#/visita')}${link('personas', 'Quiénes somos', 'Nuestro lema y comisiones', '#/mas/nosotros')}${link('mapa', 'Cómo llegar', D.iglesia.direccion, mapa(), 1)}
       ${D.iglesia.whatsapp ? link('mano', 'Escríbenos por WhatsApp', 'Conversemos', wa('Hola, escribo desde la app de Filadelfia.'), 1) : ''}${D.iglesia.correo ? link('correo', 'Correo', D.iglesia.correo, 'mailto:' + D.iglesia.correo) : ''}</div>
     ${titulo('Síguenos')}<div class="card links">${link('play', 'YouTube', '@ibfiladelfialf', R.youtube, 1)}${link('camara', 'Instagram', '@ibfiladelfia.lf', R.instagram, 1)}${link('facebook', 'Facebook', 'Iglesia Bautista Filadelfia de La Florida', R.facebook, 1)}${link('musica', 'TikTok', '@iglbautistafiladelfia', R.tiktok, 1)}${link('enlace', 'Todos nuestros enlaces', 'Linktree', R.linktree, 1)}</div>`;
@@ -670,7 +664,6 @@ function indice() {
     ...(D.cumpleanos.length ? [I('calendario', 'Cumpleaños', 'Los de este mes', '#/horarios/cumples', 'cumple')] : []),
     I('mapa', 'Cómo llegar', D.iglesia.direccion, mapa(), 'direccion mapa donde ubicacion waze templo', 1),
     I('pez', 'Misiones', 'Lo que viene y la Avanzada Misionera', '#/misiones', 'evangelismo viaje chiloe misionero ' + D.misiones.destino),
-    I('pez', 'Pesca', 'Una aplicación aparte. La encuentras en Misiones', '#/misiones', 'visitar visitas evangelismo personas app anotar'),
     I('musica', 'Letras de las canciones', 'La app del Ministerio de Alabanza', APP_ALABANZA, 'letra canciones coros himnos acordes cantar cancionero', 1),
     I('musica', 'Alabanza', 'Letras y videos de las canciones', '#/alabanza', 'musica youtube coro'),
     I('chispa', 'Jóvenes', 'Devocional y actividades', '#/jovenes', 'union adolescentes ' + (D.jovenes.devocional?.titulo || '')),
